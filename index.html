@@ -15,7 +15,7 @@ h1{font-size:22px;margin:0;letter-spacing:1px}small,.muted{color:#92998f}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#242c26;border-radius:10px;padding:10px;text-align:center}.stat b{display:block;font-size:17px;margin-top:5px}
 button{border:0;border-radius:10px;background:#d6a94f;color:#171810;padding:12px;font-weight:bold;font-size:14px;cursor:pointer}
 button:disabled{opacity:.4}button.secondary{background:#303a32;color:#fff}button.wide{width:100%;margin-top:9px}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}.tabs button{padding:11px 3px;font-size:12px;background:#252d27;color:#ddd}.tabs button.active{background:#d6a94f;color:#171810}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}.tabs button{padding:11px 3px;font-size:12px;background:#252d27;color:#ddd}.tabs button.active{background:#d6a94f;color:#171810}
 .screen{display:none}.screen.active{display:block}
 .hero{text-align:center;padding:22px 10px}.hero .emoji{font-size:62px}.hero h2{margin:8px 0}.hero button{font-size:17px;padding:17px;width:100%;margin-top:12px}
 .item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #333c34}.item:last-child{border:0}.item p{margin:5px 0 0;color:#9da69c;font-size:12px}.item button{min-width:85px}
@@ -76,7 +76,7 @@ footer{text-align:center;color:#6e786f;font-size:11px;margin-top:18px}
 <div class="item"><div><b>🥉 Стартовый набор</b><p>1 000 игровых рублей</p><small>25 ⭐</small></div><button onclick="buyStars('starter')">Купить</button></div>
 <div class="item"><div><b>🥈 Профессиональный набор</b><p>5 000 игровых рублей</p><small>100 ⭐</small></div><button onclick="buyStars('pro')">Купить</button></div>
 <div class="item"><div><b>🥇 Империя</b><p>15 000 игровых рублей</p><small>250 ⭐</small></div><button onclick="buyStars('empire')">Купить</button></div>
-<div class="item"><div><b>👑 VIP навсегда</b><p>Постоянно +25% к доходу от заказов и бизнеса</p><small>500 ⭐</small></div><button onclick="buyStars('vip')" ${s.vip?'disabled':''}>${s.vip?'Куплено':'Купить'}</button></div>
+<div class="item"><div><b>👑 VIP навсегда</b><p>Постоянно +25% к доходу от заказов и бизнеса</p><small>500 ⭐</small></div><button id="vipbuy" onclick="buyStars('vip')" ${s.vip?'disabled':''}>${s.vip?'Куплено':'Купить'}</button></div>
 <p id="paymentstatus" class="muted">Оплата доступна после подключения платёжного сервера.</p>
 <button id="checkpayment" class="secondary wide" style="display:none" onclick="checkPendingPayment()">Проверить оплату</button>
 </div>
@@ -164,7 +164,7 @@ function render(){
 $('money').textContent=fmt(s.money);$('level').textContent=s.level;$('orders').textContent=s.orders;$('xptext').textContent=s.xp+' / '+s.level*100;$('xpbar').style.width=(s.xp/(s.level*100)*100)+'%';
 $('rank').textContent=s.level>=20?'Легенда':s.level>=10?'Управляющий':s.level>=5?'Шеф':'Новичок';
 $('reward').textContent=fmt(orderValue());$('income').textContent=fmt(incomeRate())+'/мин';$('rep').textContent=s.rep;
-$('restaurant').textContent=businesses[s.business].name;\n$('checkpayment').style.display=localStorage.getItem('smena_pending_order')?'block':'none';
+$('restaurant').textContent=businesses[s.business].name;\n$('checkpayment').style.display=localStorage.getItem('smena_pending_order')?'block':'none';\n$('vipbuy').disabled=!!s.vip;$('vipbuy').textContent=s.vip?'Куплено':'Купить';
 $('upgrades').innerHTML=upgrades.map(u=>`<div class="item"><div><b>${u.name}</b><p>${u.desc}<br>Уровень: ${s.up[u.id]}</p></div><button onclick="buy('${u.id}')" ${s.money<price(u)?'disabled':''}>${fmt(price(u))}</button></div>`).join('');
 let b=businesses[s.business+1];$('business').innerHTML=b?`<div class="item"><div><b>${b.name}</b><p>Новый уровень бизнеса</p></div><button onclick="buyBusiness()" ${s.money<b.cost?'disabled':''}>${fmt(b.cost)}</button></div>`:'<p>🏆 Ты построил ресторанную сеть!';
 $('daily').disabled=s.lastDaily===new Date().toDateString();$('daily').textContent=$('daily').disabled?'Награда получена':'Получить награду';
