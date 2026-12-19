@@ -16,7 +16,7 @@ async function validateInitData(initData, token) {
   const p = new URLSearchParams(initData), hash = p.get("hash");
   if (!hash) return null;
   p.delete("hash");
-  const check = [...p.entries()].sort(([a],[b]) => a.localeCompare(b)).map(([k,v]) => k + "=" + v).join("\n");
+  const check = [...p.entries()].sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0).map(([k,v]) => k + "=" + v).join("\n");
   const secret = await hmac(new TextEncoder().encode("WebAppData"), token);
   if (hex(await hmac(secret, check)) !== hash) return null;
   const authDate = Number(p.get("auth_date"));
