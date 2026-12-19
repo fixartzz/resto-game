@@ -1,0 +1,94 @@
+const PRODUCTS = {
+  starter: { stars: 25, credits: 1000, vip: 0 },
+  pro: { stars: 100, credits: 5000, vip: 0 },
+  empire: { stars: 250, credits: 15000, vip: 0 },
+  vip: { stars: 500, credits: 0, vip: 1 }
+};
+const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...headers } });
+const cors = (origin) => ({ "access-control-allow-origin": origin, "access-control-allow-methods": "POST, GET, OPTIONS", "access-control-allow-headers": "content-type, authorization", "vary": "Origin" });
+async function hmac(keyBytes, message) {
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message)));
+}
+const hex = bytes => [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
+async function validateInitData(initData, token) {
+  if (!initData || initData.length > 8192) return null;
+  const p = new URLSearchParams(initData), hash = p.get("hash");
+  if (!hash) return null;
+  p.delete("hash");
+  const check = [...p.entries()].sort(([a],[b]) => a.localeCompare(b)).map(([k,v]) => k + "=" + v).join("\n");
+  const secret = await hmac(new TextEncoder().encode("WebAppData"), token);
+  if (hex(await hmac(secret, check)) !== hash) return null;
+  const authDate = Number(p.get("auth_date"));
+  if (!Number.isFinite(authDate) || Date.now()/1000 - authDate > 86400 || authDate > Date.now()/1000 + 60) return null;
+  try { const user = JSON.parse(p.get("user") || "null"); return user && user.id ? user : null; } catch { return null; }
+}
+async function telegram(env, method, body) {
+  const r = await fetch("https://api.telegram.org/bot" + env.BOT_TOKEN + "/" + method, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.description || "Telegram API error");
+  return d.result;
+}
+export default {
+ async fetch(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  const allowed = env.APP_ORIGIN || "";
+  const headers = cors(allowed);
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+  if (origin && origin !== allowed) return json({ error: "Origin not allowed" }, 403, headers);
+  const url = new URL(request.url);
+  try {
+   if (url.pathname === "/api/health" && request.method === "GET") return json({ ok: true, service: "resto-payments" }, 200, headers);
+   if (url.pathname === "/api/create-invoice" && request.method === "POST") {
+    const auth = request.headers.get("Authorization") || "";
+    const user = await validateInitData(auth.startsWith("tma ") ? auth.slice(4) : "", env.BOT_TOKEN);
+    if (!user) return json({ error: "Открой игру через Telegram" }, 401, headers);
+    const body = await request.json(), product = PRODUCTS[body.product];
+    if (!product) return json({ error: "Неизвестный товар" }, 400, headers);
+    const orderId = crypto.randomUUID();
+    const payload = JSON.stringify({ order_id: orderId, product: body.product });
+    const invoice = await telegram(env, "createInvoiceLink", { title: body.product === "vip" ? "VIP навсегда" : "Развитие ресторана", description: body.product === "vip" ? "Постоянный бонус +25% к игровому доходу" : product.credits.toLocaleString("ru-RU") + " игровых рублей", payload, provider_token: "", currency: "XTR", prices: [{ label: body.product, amount: product.stars }] });
+    await env.DB.prepare("INSERT INTO payments (order_id, telegram_id, product, stars, credits, is_vip, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)")
+      .bind(orderId, String(user.id), body.product, product.stars, product.credits, product.vip, Date.now()).run();
+    return json({ invoice }, 200, headers);
+   }
+   if (url.pathname === "/api/redeem" && request.method === "POST") {
+    const auth = request.headers.get("Authorization") || "";
+    const user = await validateInitData(auth.startsWith("tma ") ? auth.slice(4) : "", env.BOT_TOKEN);
+    if (!user) return json({ error: "Проверка Telegram не пройдена" }, 401, headers);
+    const { order_id } = await request.json();
+    const row = await env.DB.prepare("SELECT order_id, credits, is_vip, status, redeemed FROM payments WHERE order_id = ? AND telegram_id = ?").bind(order_id, String(user.id)).first();
+    if (!row || row.status !== "paid") return json({ error: "Платёж ещё не подтверждён. Подожди несколько секунд и нажми «Проверить оплату»." }, 409, headers);
+    if (row.redeemed) return json({ ok: true, already: true, credits: 0, vip: !!row.is_vip }, 200, headers);
+    const result = await env.DB.prepare("UPDATE payments SET redeemed = 1, redeemed_at = ? WHERE order_id = ? AND telegram_id = ? AND status = 'paid' AND redeemed = 0")
+      .bind(Date.now(), order_id, String(user.id)).run();
+    if (!result.meta || result.meta.changes !== 1) return json({ error: "Покупка уже обработана. Обнови игру." }, 409, headers);
+    return json({ ok: true, credits: row.credits, vip: !!row.is_vip }, 200, headers);
+   }
+   if (url.pathname === "/telegram/webhook" && request.method === "POST") {
+    if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) return json({ error: "Forbidden" }, 403);
+    const update = await request.json();
+    if (update.pre_checkout_query) {
+      const q = update.pre_checkout_query;
+      const p = (() => { try { return JSON.parse(q.invoice_payload); } catch { return null; } })();
+      const row = p && await env.DB.prepare("SELECT order_id, telegram_id, stars, status FROM payments WHERE order_id = ?").bind(p.order_id).first();
+      const valid = row && row.telegram_id === String(q.from.id) && row.stars === q.total_amount && row.status === "pending";
+      await telegram(env, "answerPreCheckoutQuery", { pre_checkout_query_id: q.id, ok: !!valid, ...(valid ? {} : { error_message: "Счёт недействителен. Создай новый." }) });
+    }
+    if (update.message && update.message.successful_payment) {
+      const pmt = update.message.successful_payment;
+      let p; try { p = JSON.parse(pmt.invoice_payload); } catch { p = null; }
+      if (p) await env.DB.prepare("UPDATE payments SET status = 'paid', telegram_charge_id = ?, paid_at = ? WHERE order_id = ? AND telegram_id = ? AND stars = ? AND status = 'pending'")
+        .bind(pmt.telegram_payment_charge_id, Date.now(), p.order_id, String(update.message.from.id), pmt.total_amount).run();
+    }
+    return json({ ok: true });
+   }
+   if (url.pathname === "/api/setup-webhook" && request.method === "POST") {
+    if (!env.SETUP_SECRET || request.headers.get("x-setup-secret") !== env.SETUP_SECRET) return json({ error: "Forbidden" }, 403, headers);
+    const result = await telegram(env, "setWebhook", { url: new URL("/telegram/webhook", request.url).toString(), secret_token: env.WEBHOOK_SECRET, allowed_updates: ["pre_checkout_query", "message"] });
+    return json({ ok: result }, 200, headers);
+   }
+   return json({ error: "Not found" }, 404, headers);
+  } catch (e) { return json({ error: e.message || "Server error" }, 500, headers); }
+ }
+};
