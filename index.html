@@ -88,10 +88,19 @@ const businesses=[
 {name:'Премиум-ресторан',cost:55000},
 {name:'Ресторанная сеть',cost:200000}
 ];
-function save(){s.last=Date.now();localStorage.setItem('smena_legacy_v2',JSON.stringify(s))}
+function save(){s.last=Date.now();try{localStorage.setItem('smena_legacy_v2',JSON.stringify(s))}catch(e){console.warn('Не удалось сохранить прогресс:',e)}}
 function load(){
-try{let d=JSON.parse(localStorage.getItem('smena_legacy_v2'));if(d)s={...defaults(),...d,up:{...defaults().up,...d.up}}}catch(e){}
-let elapsed=Math.max(0,Date.now()-s.last),minutes=Math.min(elapsed/60000,10080),gain=Math.floor(minutes*incomeRate());
+try{
+let d=JSON.parse(localStorage.getItem('smena_legacy_v2'));
+if(d&&typeof d==='object'){
+let base=defaults();
+s={...base,...d,up:{...base.up,...(d.up&&typeof d.up==='object'?d.up:{})},ach:Array.isArray(d.ach)?d.ach:[]};
+['money','xp','level','orders','rep','earned','spent','last','bank','day','story','choice','business'].forEach(k=>{let v=Number(s[k]);s[k]=Number.isFinite(v)?Math.max(0,v):base[k]});
+Object.keys(base.up).forEach(k=>{let v=Number(s.up[k]);s.up[k]=Number.isFinite(v)?Math.floor(Math.max(0,v)):0});
+s.level=Math.max(1,Math.floor(s.level));s.orders=Math.floor(s.orders);s.story=Math.min(4,Math.floor(s.story));s.business=Math.min(businesses.length-1,Math.floor(s.business));s.lastDaily=typeof s.lastDaily==='string'?s.lastDaily:0;
+}
+}catch(e){s=defaults()}
+let elapsed=Math.max(0,Date.now()-(Number.isFinite(s.last)?s.last:Date.now())),minutes=Math.min(elapsed/60000,10080),gain=Math.floor(minutes*incomeRate());
 s.bank+=gain;s.last=Date.now();
 if(gain>0){$('offline').style.display='block';$('offline').textContent='⏳ Пока тебя не было, ресторан заработал '+fmt(gain)+'!'}
 }
@@ -122,7 +131,7 @@ while(s.xp>=s.level*100){
 s.xp-=s.level*100;
 s.level++;
 s.money+=s.level*100;
-notify('Новый уровень! Бонус '+fmt(s.level*100));
+let bonus=s.level*100;s.money+=bonus;s.earned+=bonus;notify('Новый уровень! Бонус '+fmt(bonus));
 }
 let a=[
 ['first',s.orders>=1,'Первый заказ'],
@@ -137,7 +146,7 @@ if(x[1]&&!s.ach.includes(x[0]))s.ach.push(x[0]);
 
 function daily(){
 let today=new Date().toDateString();if(s.lastDaily===today)return;
-let bonus=200+s.level*50;s.money+=bonus;s.lastDaily=today;render();notify('Ежедневный бонус: '+fmt(bonus))
+let bonus=200+s.level*50;s.money+=bonus;s.earned+=bonus;s.lastDaily=today;render();notify('Ежедневный бонус: '+fmt(bonus))
 }
 function render(){
 $('money').textContent=fmt(s.money);$('level').textContent=s.level;$('orders').textContent=s.orders;$('xptext').textContent=s.xp+' / '+s.level*100;$('xpbar').style.width=(s.xp/(s.level*100)*100)+'%';
@@ -155,19 +164,20 @@ const chapters=[
 ['Начало большого пути','Ты получил в наследство маленькую закусочную. Старое оборудование, пустой зал и большие долги. Но у тебя есть шанс построить что-то великое. Выполни первые 10 заказов.'],
 ['Первый успех','Посетителей становится больше. Поставщик предлагает выгодный контракт. Но качество продуктов вызывает вопросы.','Платить больше за качество','Сэкономить и рискнуть'],
 ['Проверка','В ресторан приходит проверяющий. Он замечает несколько нарушений.','Вложиться в порядок','Попробовать договориться'],
-['Новая глава','Твоё кафе стало известно в городе. Инвестор предлагает открыть второй ресторан.','Принять предложение','Развиваться самостоятельно']
+['Новая глава','Твоё кафе стало известно в городе. Инвестор предлагает открыть второй ресторан.','Принять предложение','Развиваться самостоятельно'],
+['Наследие','Ты прошёл путь от маленькой закусочной до ресторанной империи. Теперь у тебя сильная команда, известное имя и дело, которое переживёт любую смену. Это твоя заслуженная победа!']
 ];
 function storyRender(){
-let c=chapters[Math.min(s.story,3)];
+let c=chapters[Math.min(s.story,chapters.length-1)];
 $('chapter').innerHTML='<b>Глава '+(Math.min(s.story,3)+1)+': '+c[0]+'</b><p>'+c[1]+'</p>';
-$('choices').innerHTML=s.story===0?'<p class="muted">Выполни 10 заказов, чтобы открыть следующую главу.</p>':s.story===1||s.story===2||s.story===3?`<button class="wide" onclick="choose(1)">${c[2]}</button><button class="secondary wide" onclick="choose(2)">${c[3]}</button>`:'';
+$('choices').innerHTML=s.story===0?'<p class="muted">Выполни 10 заказов, чтобы открыть следующую главу.</p>':s.story>0&&s.story<chapters.length-1?`<button class="wide" onclick="choose(1)">${c[2]}</button><button class="secondary wide" onclick="choose(2)">${c[3]}</button>`:'';
 $('achievements').innerHTML=s.ach.length?s.ach.map(x=>'🏆 '+({first:'Первый заказ',hundred:'100 заказов',rich:'Первые 10 000 ₽',boss:'Владелец десятого уровня'}[x])).join('<br>'):'Пока нет достижений. Всё впереди!';
 }
 function choose(n){
 if(s.choice===s.story+1){notify('Ты уже принял решение в этой главе.');return}
 s.choice=s.story+1;
-if(n===1){s.rep+=15;s.money+=300}else{s.money+=600;s.rep=Math.max(0,s.rep-5)}
-s.story=Math.min(3,s.story+1);s.xp+=40;check();render();notify(n===1?'Ты выбрал качество и репутацию.':'Ты выбрал экономию и быструю прибыль.')
+if(n===1){s.rep+=15;s.money+=300;s.earned+=300}else{s.money+=600;s.earned+=600;s.rep=Math.max(0,s.rep-5)}
+s.story=Math.min(4,s.story+1);s.xp+=40;check();render();notify(n===1?'Ты выбрал качество и репутацию.':'Ты выбрал экономию и быструю прибыль.')
 }
 function resetGame(){localStorage.removeItem('smena_legacy_v2');s=defaults();render()}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
