@@ -202,18 +202,17 @@ async function buyStars(product){
   $('paymentstatus').textContent='Создаём защищённый счёт…';
   const r=await fetch(PAYMENT_API+'/api/create-invoice',{method:'POST',headers:{'content-type':'application/json','Authorization':'tma '+tg.initData},body:JSON.stringify({product})});
   const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось создать счёт');
+  localStorage.setItem('smena_pending_order',JSON.stringify({order_id:d.order_id,product}));
   tg.openInvoice(d.invoice,async status=>{
-   if(status==='paid'){localStorage.setItem('smena_pending_order',JSON.stringify({order_id:null,product}));$('paymentstatus').textContent='Оплата получена. Проверяем начисление…';await findAndClaimLatest(product)}
+   if(status==='paid'){$('paymentstatus').textContent='Оплата получена. Проверяем начисление…';await findAndClaimLatest(product)}
    else if(status==='cancelled')$('paymentstatus').textContent='Оплата отменена.';
    else if(status==='failed')$('paymentstatus').textContent='Платёж не прошёл. Попробуй ещё раз.';
   });
  }catch(e){$('paymentstatus').textContent=e.message;notify(e.message)}
 }
 async function findAndClaimLatest(product){
- // Order ID is attached to the invoice payload; it is returned separately by the API in the next request.
- // If Telegram confirms payment before the webhook finishes, the user can safely retry the check.
  const pending=JSON.parse(localStorage.getItem('smena_pending_order')||'{}');
- if(!pending.order_id){$('paymentstatus').textContent='Telegram подтвердил оплату. Сервер завершает проверку; нажми «Проверить оплату» через несколько секунд.';$('checkpayment').style.display='block';return}
+ if(!pending.order_id){$('paymentstatus').textContent='Не найден номер покупки. Не покупай повторно, обратись к владельцу игры.';return}
  await redeemOrder(pending.order_id);
 }
 async function checkPendingPayment(){
