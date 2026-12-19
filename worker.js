@@ -53,6 +53,13 @@ export default {
       .bind(orderId, String(user.id), body.product, product.stars, product.credits, product.vip, Date.now()).run();
     return json({ invoice, order_id: orderId }, 200, headers);
    }
+   if (url.pathname === "/api/sync" && request.method === "POST") {
+    const auth = request.headers.get("Authorization") || "";
+    const user = await validateInitData(auth.startsWith("tma ") ? auth.slice(4) : "", env.BOT_TOKEN);
+    if (!user) return json({ error: "Проверка Telegram не пройдена" }, 401, headers);
+    const wallet = await env.DB.prepare("SELECT credits, is_vip FROM wallets WHERE telegram_id = ?").bind(String(user.id)).first();
+    return json({ ok: true, balance: wallet?.credits || 0, vip: !!wallet?.is_vip }, 200, headers);
+   }
    if (url.pathname === "/api/redeem" && request.method === "POST") {
     const auth = request.headers.get("Authorization") || "";
     const user = await validateInitData(auth.startsWith("tma ") ? auth.slice(4) : "", env.BOT_TOKEN);
