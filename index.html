@@ -163,7 +163,7 @@ let bonus=200+s.level*50;s.money+=bonus;s.earned+=bonus;s.lastDaily=today;render
 function render(){
 $('money').textContent=fmt(s.money);$('level').textContent=s.level;$('orders').textContent=s.orders;$('xptext').textContent=s.xp+' / '+s.level*100;$('xpbar').style.width=(s.xp/(s.level*100)*100)+'%';
 $('rank').textContent=s.level>=20?'Легенда':s.level>=10?'Управляющий':s.level>=5?'Шеф':'Новичок';
-$('reward').textContent=fmt(orderValue());$('income').textContent=fmt(incomeRate())+'/мин';$('rep').textContent=s.rep;
+$('reward').textContent=fmt(Math.floor(orderValue()*(s.vip?1.25:1)));$('income').textContent=fmt(incomeRate())+'/мин';$('rep').textContent=s.rep;
 $('restaurant').textContent=businesses[s.business].name;
 $('checkpayment').style.display=localStorage.getItem('smena_pending_order')?'block':'none';
 $('vipbuy').disabled=!!s.vip;$('vipbuy').textContent=s.vip?'Куплено':'Купить';
