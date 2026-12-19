@@ -115,14 +115,25 @@ let next=s.business+1;if(next>=businesses.length)return;
 let b=businesses[next];if(s.money<b.cost)return;
 s.money-=b.cost;s.spent+=b.cost;s.business++;s.rep+=20;s.xp+=80;check();render();notify('Поздравляем! Теперь у тебя '+b.name+'!')
 }
+
 function check(){
-while(s.xp>=s.level*100){s.xp-=s.level*100;s.level++;s.money+=s.level*100;notify('Новый уровень! Бонус '+fmt(s.level*100))}
-let a=[['first',s.orders>=1,'Первый заказ'],['hundred',s.orders>=100,'100 заказов'],['rich',s.earned>=10000,'Первые 10 000 ₽'],['boss',s.level>=10,'Владелец десятого уровня']];
-a.forEach(x=>{if(x[1]&&!s.ach.includes(x[0]))s.ach.push(x[0])});
-if(s.story===0&&s.orders>=10)s.story=1;
-if(s.story===1&&s.rep>=20)s.story=2;
-if(s.story===2&&s.business>=1)s.story=3;
+while(s.xp>=s.level*100){
+s.xp-=s.level*100;
+s.level++;
+s.money+=s.level*100;
+notify('Новый уровень! Бонус '+fmt(s.level*100));
 }
+let a=[
+['first',s.orders>=1,'Первый заказ'],
+['hundred',s.orders>=100,'100 заказов'],
+['rich',s.earned>=10000,'Первые 10 000 ₽'],
+['boss',s.level>=10,'Владелец десятого уровня']
+];
+a.forEach(x=>{
+if(x[1]&&!s.ach.includes(x[0]))s.ach.push(x[0]);
+});
+}
+
 function daily(){
 let today=new Date().toDateString();if(s.lastDaily===today)return;
 let bonus=200+s.level*50;s.money+=bonus;s.lastDaily=today;render();notify('Ежедневный бонус: '+fmt(bonus))
