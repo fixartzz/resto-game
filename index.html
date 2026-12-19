@@ -164,7 +164,9 @@ function render(){
 $('money').textContent=fmt(s.money);$('level').textContent=s.level;$('orders').textContent=s.orders;$('xptext').textContent=s.xp+' / '+s.level*100;$('xpbar').style.width=(s.xp/(s.level*100)*100)+'%';
 $('rank').textContent=s.level>=20?'Легенда':s.level>=10?'Управляющий':s.level>=5?'Шеф':'Новичок';
 $('reward').textContent=fmt(orderValue());$('income').textContent=fmt(incomeRate())+'/мин';$('rep').textContent=s.rep;
-$('restaurant').textContent=businesses[s.business].name;\n$('checkpayment').style.display=localStorage.getItem('smena_pending_order')?'block':'none';\n$('vipbuy').disabled=!!s.vip;$('vipbuy').textContent=s.vip?'Куплено':'Купить';
+$('restaurant').textContent=businesses[s.business].name;
+$('checkpayment').style.display=localStorage.getItem('smena_pending_order')?'block':'none';
+$('vipbuy').disabled=!!s.vip;$('vipbuy').textContent=s.vip?'Куплено':'Купить';
 $('upgrades').innerHTML=upgrades.map(u=>`<div class="item"><div><b>${u.name}</b><p>${u.desc}<br>Уровень: ${s.up[u.id]}</p></div><button onclick="buy('${u.id}')" ${s.money<price(u)?'disabled':''}>${fmt(price(u))}</button></div>`).join('');
 let b=businesses[s.business+1];$('business').innerHTML=b?`<div class="item"><div><b>${b.name}</b><p>Новый уровень бизнеса</p></div><button onclick="buyBusiness()" ${s.money<b.cost?'disabled':''}>${fmt(b.cost)}</button></div>`:'<p>🏆 Ты построил ресторанную сеть!';
 $('daily').disabled=s.lastDaily===new Date().toDateString();$('daily').textContent=$('daily').disabled?'Награда получена':'Получить награду';
