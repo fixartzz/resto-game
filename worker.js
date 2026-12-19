@@ -50,7 +50,7 @@ export default {
     const invoice = await telegram(env, "createInvoiceLink", { title: body.product === "vip" ? "VIP навсегда" : "Развитие ресторана", description: body.product === "vip" ? "Постоянный бонус +25% к игровому доходу" : product.credits.toLocaleString("ru-RU") + " игровых рублей", payload, provider_token: "", currency: "XTR", prices: [{ label: body.product, amount: product.stars }] });
     await env.DB.prepare("INSERT INTO payments (order_id, telegram_id, product, stars, credits, is_vip, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)")
       .bind(orderId, String(user.id), body.product, product.stars, product.credits, product.vip, Date.now()).run();
-    return json({ invoice }, 200, headers);
+    return json({ invoice, order_id: orderId }, 200, headers);
    }
    if (url.pathname === "/api/redeem" && request.method === "POST") {
     const auth = request.headers.get("Authorization") || "";
