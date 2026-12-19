@@ -58,13 +58,10 @@ export default {
     const user = await validateInitData(auth.startsWith("tma ") ? auth.slice(4) : "", env.BOT_TOKEN);
     if (!user) return json({ error: "Проверка Telegram не пройдена" }, 401, headers);
     const { order_id } = await request.json();
-    const row = await env.DB.prepare("SELECT order_id, credits, is_vip, status, redeemed FROM payments WHERE order_id = ? AND telegram_id = ?").bind(order_id, String(user.id)).first();
+    const row = await env.DB.prepare("SELECT order_id, status FROM payments WHERE order_id = ? AND telegram_id = ?").bind(order_id, String(user.id)).first();
     if (!row || row.status !== "paid") return json({ error: "Платёж ещё не подтверждён. Подожди несколько секунд и нажми «Проверить оплату»." }, 409, headers);
-    if (row.redeemed) return json({ ok: true, already: true, credits: 0, vip: !!row.is_vip }, 200, headers);
-    const result = await env.DB.prepare("UPDATE payments SET redeemed = 1, redeemed_at = ? WHERE order_id = ? AND telegram_id = ? AND status = 'paid' AND redeemed = 0")
-      .bind(Date.now(), order_id, String(user.id)).run();
-    if (!result.meta || result.meta.changes !== 1) return json({ error: "Покупка уже обработана. Обнови игру." }, 409, headers);
-    return json({ ok: true, credits: row.credits, vip: !!row.is_vip }, 200, headers);
+    const wallet = await env.DB.prepare("SELECT credits, is_vip FROM wallets WHERE telegram_id = ?").bind(String(user.id)).first();
+    return json({ ok: true, balance: wallet?.credits || 0, vip: !!wallet?.is_vip }, 200, headers);
    }
    if (url.pathname === "/telegram/webhook" && request.method === "POST") {
     if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) return json({ error: "Forbidden" }, 403);
@@ -79,8 +76,13 @@ export default {
     if (update.message && update.message.successful_payment) {
       const pmt = update.message.successful_payment;
       let p; try { p = JSON.parse(pmt.invoice_payload); } catch { p = null; }
-      if (p) await env.DB.prepare("UPDATE payments SET status = 'paid', telegram_charge_id = ?, paid_at = ? WHERE order_id = ? AND telegram_id = ? AND stars = ? AND status = 'pending'")
-        .bind(pmt.telegram_payment_charge_id, Date.now(), p.order_id, String(update.message.from.id), pmt.total_amount).run();
+      if (p) await env.DB.batch([
+        env.DB.prepare("UPDATE payments SET status = 'paid', telegram_charge_id = ?, paid_at = ? WHERE order_id = ? AND telegram_id = ? AND stars = ? AND status = 'pending'")
+          .bind(pmt.telegram_payment_charge_id, Date.now(), p.order_id, String(update.message.from.id), pmt.total_amount),
+        env.DB.prepare("INSERT INTO wallets (telegram_id, credits, is_vip) SELECT telegram_id, credits, is_vip FROM payments WHERE order_id = ? AND status = 'paid' AND credited = 0 ON CONFLICT(telegram_id) DO UPDATE SET credits = wallets.credits + excluded.credits, is_vip = MAX(wallets.is_vip, excluded.is_vip)")
+          .bind(p.order_id),
+        env.DB.prepare("UPDATE payments SET credited = 1 WHERE order_id = ? AND status = 'paid' AND credited = 0").bind(p.order_id)
+      ]);
     }
     return json({ ok: true });
    }
