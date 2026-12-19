@@ -41,6 +41,7 @@ footer{text-align:center;color:#6e786f;font-size:11px;margin-top:18px}
 <button data-tab="shop">🛠️ Развитие</button>
 <button data-tab="story">📖 Сюжет</button>
 <button data-tab="profile">👤 Профиль</button>
+<button data-tab="donate">💎 Донат</button>
 </nav>
 <section id="home" class="screen active">
 <div class="panel hero">
@@ -70,10 +71,21 @@ footer{text-align:center;color:#6e786f;font-size:11px;margin-top:18px}
 <div class="panel"><h3>👤 Профиль владельца</h3><div id="profiledata"></div></div>
 <div class="panel"><b>💾 Сохранение</b><p class="muted">Прогресс автоматически хранится на этом устройстве.</p><button class="secondary wide" onclick="save();notify('Прогресс сохранён!')">Сохранить сейчас</button><button class="secondary wide" onclick="if(confirm('Сбросить весь прогресс?'))resetGame()">Начать заново</button></div>
 </section>
+<section id="donate" class="screen">
+<div class="panel"><h3>💎 Поддержать ресторан</h3><p class="muted">Покупки проходят через Telegram Stars. Это необязательно: игру можно пройти бесплатно.</p>
+<div class="item"><div><b>🥉 Стартовый набор</b><p>1 000 игровых рублей</p><small>25 ⭐</small></div><button onclick="buyStars('starter')">Купить</button></div>
+<div class="item"><div><b>🥈 Профессиональный набор</b><p>5 000 игровых рублей</p><small>100 ⭐</small></div><button onclick="buyStars('pro')">Купить</button></div>
+<div class="item"><div><b>🥇 Империя</b><p>15 000 игровых рублей</p><small>250 ⭐</small></div><button onclick="buyStars('empire')">Купить</button></div>
+<div class="item"><div><b>👑 VIP навсегда</b><p>Постоянно +25% к доходу от заказов и бизнеса</p><small>500 ⭐</small></div><button onclick="buyStars('vip')" ${s.vip?'disabled':''}>${s.vip?'Куплено':'Купить'}</button></div>
+<p id="paymentstatus" class="muted">Оплата доступна после подключения платёжного сервера.</p>
+<button id="checkpayment" class="secondary wide" style="display:none" onclick="checkPendingPayment()">Проверить оплату</button>
+</div>
+<div class="panel"><b>❤️ Спасибо за поддержку!</b><p class="muted">Все покупки добровольные. Игровые покупки не дают преимуществ вне игры.</p></div>
+</section>
 <footer>СМЕНА: LEGACY • Версия 2.0</footer>
 <script>
 const $=id=>document.getElementById(id);
-const defaults=()=>({money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,story:0,choice:0,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[]});
+const defaults=()=>({vip:false,money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,story:0,choice:0,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[]});
 let s=defaults();
 const upgrades=[
 {id:'cook',name:'👨‍🍳 Мастерство повара',desc:'Повышает прибыль с каждого заказа.',base:100,effect:'Больше денег за заказ'},
@@ -94,7 +106,7 @@ try{
 let d=JSON.parse(localStorage.getItem('smena_legacy_v2'));
 if(d&&typeof d==='object'){
 let base=defaults();
-s={...base,...d,up:{...base.up,...(d.up&&typeof d.up==='object'?d.up:{})},ach:Array.isArray(d.ach)?d.ach:[]};
+s={...base,...d,vip:d.vip===true,up:{...base.up,...(d.up&&typeof d.up==='object'?d.up:{})},ach:Array.isArray(d.ach)?d.ach:[]};
 ['money','xp','level','orders','rep','earned','spent','last','bank','day','story','choice','business'].forEach(k=>{let v=Number(s[k]);s[k]=Number.isFinite(v)?Math.max(0,v):base[k]});
 Object.keys(base.up).forEach(k=>{let v=Number(s.up[k]);s.up[k]=Number.isFinite(v)?Math.floor(Math.max(0,v)):0});
 s.level=Math.max(1,Math.floor(s.level));s.orders=Math.floor(s.orders);s.story=Math.min(4,Math.floor(s.story));s.business=Math.min(businesses.length-1,Math.floor(s.business));s.lastDaily=typeof s.lastDaily==='string'?s.lastDaily:0;
@@ -105,11 +117,11 @@ s.bank+=gain;s.last=Date.now();
 if(gain>0){$('offline').style.display='block';$('offline').textContent='⏳ Пока тебя не было, ресторан заработал '+fmt(gain)+'!'}
 }
 function fmt(n){return Math.floor(n).toLocaleString('ru-RU')+' ₽'}
-function incomeRate(){return s.up.staff*8+s.up.kitchen*3+s.business*15}
+function incomeRate(){return Math.floor((s.up.staff*8+s.up.kitchen*3+s.business*15)*(s.vip?1.25:1))}
 function orderValue(){return 25+s.up.cook*12+s.up.kitchen*5+s.business*10}
 function notify(t){$('news').textContent=t}
 function makeOrder(){
-let v=orderValue()+Math.floor(s.rep/10);
+let v=Math.floor((orderValue()+Math.floor(s.rep/10))*(s.vip?1.25:1));
 s.money+=v;s.earned+=v;s.orders++;s.rep+=1+Math.floor(s.up.ads/2);s.xp+=12;
 check();render();notify('Заказ выполнен! Получено '+fmt(v));
 }
@@ -152,7 +164,7 @@ function render(){
 $('money').textContent=fmt(s.money);$('level').textContent=s.level;$('orders').textContent=s.orders;$('xptext').textContent=s.xp+' / '+s.level*100;$('xpbar').style.width=(s.xp/(s.level*100)*100)+'%';
 $('rank').textContent=s.level>=20?'Легенда':s.level>=10?'Управляющий':s.level>=5?'Шеф':'Новичок';
 $('reward').textContent=fmt(orderValue());$('income').textContent=fmt(incomeRate())+'/мин';$('rep').textContent=s.rep;
-$('restaurant').textContent=businesses[s.business].name;
+$('restaurant').textContent=businesses[s.business].name;\n$('checkpayment').style.display=localStorage.getItem('smena_pending_order')?'block':'none';
 $('upgrades').innerHTML=upgrades.map(u=>`<div class="item"><div><b>${u.name}</b><p>${u.desc}<br>Уровень: ${s.up[u.id]}</p></div><button onclick="buy('${u.id}')" ${s.money<price(u)?'disabled':''}>${fmt(price(u))}</button></div>`).join('');
 let b=businesses[s.business+1];$('business').innerHTML=b?`<div class="item"><div><b>${b.name}</b><p>Новый уровень бизнеса</p></div><button onclick="buyBusiness()" ${s.money<b.cost?'disabled':''}>${fmt(b.cost)}</button></div>`:'<p>🏆 Ты построил ресторанную сеть!';
 $('daily').disabled=s.lastDaily===new Date().toDateString();$('daily').textContent=$('daily').disabled?'Награда получена':'Получить награду';
@@ -179,6 +191,46 @@ s.choice=s.story+1;
 if(n===1){s.rep+=15;s.money+=300;s.earned+=300}else{s.money+=600;s.earned+=600;s.rep=Math.max(0,s.rep-5)}
 s.story=Math.min(4,s.story+1);s.xp+=40;check();render();notify(n===1?'Ты выбрал качество и репутацию.':'Ты выбрал экономию и быструю прибыль.')
 }
+
+const PAYMENT_API='https://YOUR-WORKER.workers.dev';
+const productsLabel={starter:'Стартовый набор',pro:'Профессиональный набор',empire:'Империя',vip:'VIP навсегда'};
+async function buyStars(product){
+ const tg=window.Telegram?.WebApp;
+ if(!tg||!tg.initData){notify('Открой игру внутри Telegram, чтобы купить Stars.');return}
+ if(!PAYMENT_API.startsWith('https://')||PAYMENT_API.includes('YOUR-WORKER')){notify('Платёжный сервер ещё не подключён.');return}
+ try{
+  $('paymentstatus').textContent='Создаём защищённый счёт…';
+  const r=await fetch(PAYMENT_API+'/api/create-invoice',{method:'POST',headers:{'content-type':'application/json','Authorization':'tma '+tg.initData},body:JSON.stringify({product})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось создать счёт');
+  tg.openInvoice(d.invoice,async status=>{
+   if(status==='paid'){localStorage.setItem('smena_pending_order',JSON.stringify({order_id:null,product}));$('paymentstatus').textContent='Оплата получена. Проверяем начисление…';await findAndClaimLatest(product)}
+   else if(status==='cancelled')$('paymentstatus').textContent='Оплата отменена.';
+   else if(status==='failed')$('paymentstatus').textContent='Платёж не прошёл. Попробуй ещё раз.';
+  });
+ }catch(e){$('paymentstatus').textContent=e.message;notify(e.message)}
+}
+async function findAndClaimLatest(product){
+ // Order ID is attached to the invoice payload; it is returned separately by the API in the next request.
+ // If Telegram confirms payment before the webhook finishes, the user can safely retry the check.
+ const pending=JSON.parse(localStorage.getItem('smena_pending_order')||'{}');
+ if(!pending.order_id){$('paymentstatus').textContent='Telegram подтвердил оплату. Сервер завершает проверку; нажми «Проверить оплату» через несколько секунд.';$('checkpayment').style.display='block';return}
+ await redeemOrder(pending.order_id);
+}
+async function checkPendingPayment(){
+ const p=JSON.parse(localStorage.getItem('smena_pending_order')||'{}');
+ if(!p.order_id){$('paymentstatus').textContent='Не найден номер покупки. Если Stars списались, не покупай повторно, обратись к владельцу игры.';return}
+ await redeemOrder(p.order_id);
+}
+async function redeemOrder(orderId){
+ const tg=window.Telegram?.WebApp;
+ try{
+  const r=await fetch(PAYMENT_API+'/api/redeem',{method:'POST',headers:{'content-type':'application/json','Authorization':'tma '+tg.initData},body:JSON.stringify({order_id:orderId})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'Проверка оплаты не завершена');
+  if(!d.already){s.money+=Number(d.credits||0);s.earned+=Number(d.credits||0);if(d.vip)s.vip=true;save();render()}
+  localStorage.removeItem('smena_pending_order');$('checkpayment').style.display='none';$('paymentstatus').textContent='Покупка начислена. Спасибо за поддержку!';notify('Покупка успешно начислена!');
+ }catch(e){$('paymentstatus').textContent=e.message;$('checkpayment').style.display='block'}
+}
+
 function resetGame(){localStorage.removeItem('smena_legacy_v2');s=defaults();render()}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
 document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));
