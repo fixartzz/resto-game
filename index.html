@@ -117,6 +117,7 @@ s.money-=b.cost;s.spent+=b.cost;s.business++;s.rep+=20;s.xp+=80;check();render()
 }
 
 function check(){
+if(s.story===0 && s.orders>=10){s.story=1;notify('Открыта новая глава: Первый успех!')}
 while(s.xp>=s.level*100){
 s.xp-=s.level*100;
 s.level++;
