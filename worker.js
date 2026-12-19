@@ -45,6 +45,7 @@ export default {
     if (!user) return json({ error: "Открой игру через Telegram" }, 401, headers);
     const body = await request.json(), product = PRODUCTS[body.product];
     if (!product) return json({ error: "Неизвестный товар" }, 400, headers);
+    await telegram(env, "setWebhook", { url: new URL("/telegram/webhook", request.url).toString(), secret_token: env.WEBHOOK_SECRET, allowed_updates: ["pre_checkout_query", "message"] });
     const orderId = crypto.randomUUID();
     const payload = JSON.stringify({ order_id: orderId, product: body.product });
     const invoice = await telegram(env, "createInvoiceLink", { title: body.product === "vip" ? "VIP навсегда" : "Развитие ресторана", description: body.product === "vip" ? "Постоянный бонус +25% к игровому доходу" : product.credits.toLocaleString("ru-RU") + " игровых рублей", payload, provider_token: "", currency: "XTR", prices: [{ label: body.product, amount: product.stars }] });
@@ -82,11 +83,6 @@ export default {
         .bind(pmt.telegram_payment_charge_id, Date.now(), p.order_id, String(update.message.from.id), pmt.total_amount).run();
     }
     return json({ ok: true });
-   }
-   if (url.pathname === "/api/setup-webhook" && request.method === "POST") {
-    if (!env.SETUP_SECRET || request.headers.get("x-setup-secret") !== env.SETUP_SECRET) return json({ error: "Forbidden" }, 403, headers);
-    const result = await telegram(env, "setWebhook", { url: new URL("/telegram/webhook", request.url).toString(), secret_token: env.WEBHOOK_SECRET, allowed_updates: ["pre_checkout_query", "message"] });
-    return json({ ok: result }, 200, headers);
    }
    return json({ error: "Not found" }, 404, headers);
   } catch (e) { return json({ error: e.message || "Server error" }, 500, headers); }
