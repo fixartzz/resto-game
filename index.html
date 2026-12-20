@@ -126,7 +126,7 @@ function incomeRate(){return Math.floor((s.up.staff*8+s.up.kitchen*3+s.business*
 function orderValue(){return 25+s.up.cook*12+s.up.kitchen*5+s.business*10}
 function notify(t){$('news').textContent=t}
 function makeOrder(){
-if(Math.random()<0.18){openRandomEvent();return;}
+if(Math.random()<0.05){openRandomEvent();return;}
 completeOrder();
 }
 function completeOrder(){
