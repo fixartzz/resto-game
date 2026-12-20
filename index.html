@@ -350,7 +350,7 @@ async function syncWallet(){
 function escapeLeaderboardText(value){
  return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 }
-async function loadLeaderboard(){
+async async function loadLeaderboard(){
  const tg=window.Telegram?.WebApp,box=$('leaderboardlist');
  if(!box)return;
  if(!tg?.initData){box.innerHTML='<p class="muted">Рейтинг доступен при открытии игры внутри Telegram.</p>';return}
