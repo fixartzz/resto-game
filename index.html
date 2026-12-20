@@ -303,7 +303,7 @@ if(x[1]&&!s.ach.includes(x[0]))s.ach.push(x[0]);
 }
 
 function chooseMilestoneReward(type){const level=Number(s.pendingMilestone);if(!level||s.milestoneClaims.includes(level))return;const rewards={order:{title:'💰 Рост выручки',desc:'+10% к доходу с каждого заказа'},income:{title:'🏦 Пассивный доход',desc:'+10% к доходу ресторана в минуту'},xp:{title:'⭐ Быстрое развитие',desc:'+15% к получаемому опыту'},cash:{title:'💵 Денежный резерв',desc:'Мгновенно получить '+fmt(level*500)}};if(!rewards[type])return;if(type==='cash'){const n=level*250;s.money+=n;s.earned+=n;}else{s.perks[type]=(s.perks[type]||0)+1;}s.milestoneClaims.push(level);s.pendingMilestone=0;$('levelRewardShade').style.display='none';save();render();notify('Открыто улучшение: '+rewards[type].title)}
-function showMilestoneReward(){if(!s.pendingMilestone||$('levelRewardShade').style.display==='flex')return;const level=s.pendingMilestone;$('levelRewardTitle').textContent='🎉 Уровень '+level+' достигнут!';$('levelRewardText').textContent='Выбери одно постоянное улучшение. Следующий выбор откроется на '+(level+5)+' уровне.';$('levelRewardChoices').innerHTML=[['order','💰 Рост выручки','+10% к доходу с каждого заказа'],['income','🏦 Пассивный доход','+10% к доходу в минуту'],['xp','⭐ Быстрое развитие','+15% к получаемому опыту'],['cash','💵 Денежный резерв','Получить '+fmt(level*250) прямо сейчас']].map(x=>`<button class="event-choice" onclick="chooseMilestoneReward('${x[0]}')"><b>${x[1]}</b><br><small>${x[2]}</small></button>`).join('');$('levelRewardShade').style.display='flex'}
+function showMilestoneReward(){if(!s.pendingMilestone||$('levelRewardShade').style.display==='flex')return;const level=s.pendingMilestone;$('levelRewardTitle').textContent='🎉 Уровень '+level+' достигнут!';$('levelRewardText').textContent='Выбери одно постоянное улучшение. Следующий выбор откроется на '+(level+5)+' уровне.';$('levelRewardChoices').innerHTML=[['order','💰 Рост выручки','+10% к доходу с каждого заказа'],['income','🏦 Пассивный доход','+10% к доходу в минуту'],['xp','⭐ Быстрое развитие','+15% к получаемому опыту'],['cash','💵 Денежный резерв','Получить '+fmt(level*250)+' прямо сейчас']].map(x=>`<button class="event-choice" onclick="chooseMilestoneReward('${x[0]}')"><b>${x[1]}</b><br><small>${x[2]}</small></button>`).join('');$('levelRewardShade').style.display='flex'}
 
 function daily(){
 let today=new Date().toDateString();if(s.lastDaily===today)return;
@@ -350,7 +350,7 @@ async function syncWallet(){
 function escapeLeaderboardText(value){
  return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 }
-async async function loadLeaderboard(){
+async function loadLeaderboard(){
  const tg=window.Telegram?.WebApp,box=$('leaderboardlist');
  if(!box)return;
  if(!tg?.initData){box.innerHTML='<p class="muted">Рейтинг доступен при открытии игры внутри Telegram.</p>';return}
