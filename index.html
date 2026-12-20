@@ -15,13 +15,16 @@ h1{font-size:22px;margin:0;letter-spacing:1px}small,.muted{color:#92998f}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#242c26;border-radius:10px;padding:10px;text-align:center}.stat b{display:block;font-size:17px;margin-top:5px}
 button{border:0;border-radius:10px;background:#d6a94f;color:#171810;padding:12px;font-weight:bold;font-size:14px;cursor:pointer}
 button:disabled{opacity:.4}button.secondary{background:#303a32;color:#fff}button.wide{width:100%;margin-top:9px}
-.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}.tabs button{padding:11px 3px;font-size:12px;background:#252d27;color:#ddd}.tabs button.active{background:#d6a94f;color:#171810}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}.tabs button{padding:11px 3px;font-size:12px;background:#252d27;color:#ddd}.tabs button.active{background:#d6a94f;color:#171810}
 .screen{display:none}.screen.active{display:block}
 .hero{text-align:center;padding:22px 10px}.hero .emoji{font-size:62px}.hero h2{margin:8px 0}.hero button{font-size:17px;padding:17px;width:100%;margin-top:12px}
 .item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #333c34}.item:last-child{border:0}.item p{margin:5px 0 0;color:#9da69c;font-size:12px}.item button{min-width:85px}
 .progress{height:8px;background:#303a32;border-radius:8px;overflow:hidden;margin-top:8px}.progress div{height:100%;background:#e5b858;width:0}
 .story{font-size:14px;line-height:1.55}.notice{background:#302b20;padding:12px;border-radius:10px;color:#edca7d;margin-bottom:10px}
 footer{text-align:center;color:#6e786f;font-size:11px;margin-top:18px}
+.event-shade{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9999;display:none;align-items:center;justify-content:center;padding:18px}
+.event-card{width:100%;max-width:440px;background:#1b211d;border:1px solid #d6a94f;border-radius:18px;padding:20px;box-shadow:0 12px 50px #000}
+.event-card h2{color:#e9bd62;margin:0 0 10px}.event-card p{color:#e5e5dc;line-height:1.5}.event-choice{width:100%;margin-top:10px;text-align:left;background:#303a32;color:#fff;border:1px solid #59634f}.event-choice:active{background:#d6a94f;color:#171810}
 </style>
 </head>
 <body>
@@ -39,7 +42,6 @@ footer{text-align:center;color:#6e786f;font-size:11px;margin-top:18px}
 <nav class="tabs">
 <button class="active" data-tab="home">🏠 Зал</button>
 <button data-tab="shop">🛠️ Развитие</button>
-<button data-tab="story">📖 Сюжет</button>
 <button data-tab="profile">👤 Профиль</button>
 <button data-tab="donate">💎 Донат</button>
 </nav>
@@ -63,12 +65,9 @@ footer{text-align:center;color:#6e786f;font-size:11px;margin-top:18px}
 <div class="panel"><h3>🛠️ Улучшения</h3><div id="upgrades"></div></div>
 <div class="panel"><h3>🏢 Развитие бизнеса</h3><div id="business"></div></div>
 </section>
-<section id="story" class="screen">
-<div class="panel"><h3>📖 История ресторана</h3><p class="muted">Твои решения определяют судьбу бизнеса.</p><div id="chapter" class="story"></div><div id="choices"></div></div>
-<div class="panel"><b>🏆 Достижения</b><div id="achievements" class="story"></div></div>
-</section>
 <section id="profile" class="screen">
 <div class="panel"><h3>👤 Профиль владельца</h3><div id="profiledata"></div></div>
+<div class="panel"><b>🏆 Достижения</b><div id="achievements" class="story"></div></div>
 <div class="panel"><b>💾 Сохранение</b><p class="muted">Прогресс автоматически хранится на этом устройстве.</p><button class="secondary wide" onclick="save();notify('Прогресс сохранён!')">Сохранить сейчас</button><button class="secondary wide" onclick="if(confirm('Сбросить весь прогресс?'))resetGame()">Начать заново</button></div>
 </section>
 <section id="donate" class="screen">
@@ -87,10 +86,11 @@ footer{text-align:center;color:#6e786f;font-size:11px;margin-top:18px}
 </div>
 <div class="panel"><b>❤️ Спасибо за поддержку!</b><p class="muted">Все покупки добровольные. Игровые покупки не дают преимуществ вне игры.</p></div>
 </section>
-<footer>СМЕНА: LEGACY • Версия 2.0</footer>
+<div id="eventShade" class="event-shade"><div class="event-card"><div style="font-size:38px">🎲</div><h2 id="eventTitle">Случайное событие</h2><p id="eventText"></p><b class="gold">Выбери действие, чтобы продолжить заказ:</b><div id="eventChoices"></div></div></div>
+<footer>СМЕНА: LEGACY • Версия 2.1</footer>
 <script>
 const $=id=>document.getElementById(id);
-const defaults=()=>({vip:false,serverCredits:0,money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,story:0,choice:0,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[]});
+const defaults=()=>({vip:false,serverCredits:0,money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[]});
 let s=defaults();
 const upgrades=[
 {id:'cook',name:'👨‍🍳 Мастерство повара',desc:'Повышает прибыль с каждого заказа.',base:100,effect:'Больше денег за заказ'},
@@ -112,9 +112,9 @@ let d=JSON.parse(localStorage.getItem('smena_legacy_v2'));
 if(d&&typeof d==='object'){
 let base=defaults();
 s={...base,...d,vip:d.vip===true,up:{...base.up,...(d.up&&typeof d.up==='object'?d.up:{})},ach:Array.isArray(d.ach)?d.ach:[]};
-['money','xp','level','orders','rep','earned','spent','last','bank','day','story','choice','business','serverCredits'].forEach(k=>{let v=Number(s[k]);s[k]=Number.isFinite(v)?Math.max(0,v):base[k]});
+['money','xp','level','orders','rep','earned','spent','last','bank','day','business','serverCredits'].forEach(k=>{let v=Number(s[k]);s[k]=Number.isFinite(v)?Math.max(0,v):base[k]});
 Object.keys(base.up).forEach(k=>{let v=Number(s.up[k]);s.up[k]=Number.isFinite(v)?Math.floor(Math.max(0,v)):0});
-s.level=Math.max(1,Math.floor(s.level));s.orders=Math.floor(s.orders);s.story=Math.min(4,Math.floor(s.story));s.business=Math.min(businesses.length-1,Math.floor(s.business));s.lastDaily=typeof s.lastDaily==='string'?s.lastDaily:0;
+s.level=Math.max(1,Math.floor(s.level));s.orders=Math.floor(s.orders);s.business=Math.min(businesses.length-1,Math.floor(s.business));s.lastDaily=typeof s.lastDaily==='string'?s.lastDaily:0;
 }
 }catch(e){s=defaults()}
 let elapsed=Math.max(0,Date.now()-(Number.isFinite(s.last)?s.last:Date.now())),minutes=Math.min(elapsed/60000,10080),gain=Math.floor(minutes*incomeRate());
@@ -126,10 +126,26 @@ function incomeRate(){return Math.floor((s.up.staff*8+s.up.kitchen*3+s.business*
 function orderValue(){return 25+s.up.cook*12+s.up.kitchen*5+s.business*10}
 function notify(t){$('news').textContent=t}
 function makeOrder(){
+if(Math.random()<0.18){openRandomEvent();return;}
+completeOrder();
+}
+function completeOrder(){
 let v=Math.floor((orderValue()+Math.floor(s.rep/10))*(s.vip?1.25:1));
 s.money+=v;s.earned+=v;s.orders++;s.rep+=1+Math.floor(s.up.ads/2);s.xp+=12;
 check();render();notify('Заказ выполнен! Получено '+fmt(v));
 }
+const randomEvents=[
+{icon:'🧾',title:'Ошибка в счёте',text:'Гость заметил лишнюю позицию в чеке. Как поступишь?',choices:[{label:'Честно вернуть деньги',good:'Гость оценил честность и оставил чаевые.',bad:'Гость всё равно недоволен, а возврат ударил по кассе.',chance:.8,bonus:180,penalty:90},{label:'Предложить десерт за счёт заведения',good:'Гость доволен и рассказал о кафе друзьям.',bad:'Десерт оказался дорогим, а гость ушёл без чаевых.',chance:.65,bonus:260,penalty:130}]},
+{icon:'🚚',title:'Задержка поставки',text:'Поставщик опаздывает. Нужно срочно решить проблему.',choices:[{label:'Купить продукты у другого поставщика',good:'Нашёл отличные продукты по выгодной цене.',bad:'Срочная закупка вышла дороже обычного.',chance:.7,bonus:220,penalty:160},{label:'Изменить меню на сегодня',good:'Гости оценили специальное меню.',bad:'Несколько гостей отказались от замен.',chance:.65,bonus:150,penalty:110}]},
+{icon:'⭐',title:'Звёздный отзыв',text:'Популярный блогер неожиданно зашёл в ресторан.',choices:[{label:'Угостить фирменным блюдом',good:'Блогер оставил отличный отзыв и привёл новых гостей!',bad:'Блогеру не понравилось блюдо. Репутация немного пострадала.',chance:.7,bonus:420,penalty:120},{label:'Предложить обычное обслуживание',good:'Блогер оценил сервис и оставил щедрые чаевые.',bad:'Блогер ушёл, не оставив чаевых.',chance:.55,bonus:300,penalty:60}]},
+{icon:'🔧',title:'Поломка на кухне',text:'Оборудование внезапно вышло из строя прямо во время смены.',choices:[{label:'Вызвать мастера',good:'Мастер быстро всё починил и дал полезный совет.',bad:'Ремонт оказался сложнее и дороже.',chance:.75,bonus:100,penalty:240},{label:'Попробовать починить самому',good:'Удалось сэкономить и быстро вернуть кухню в строй.',bad:'Стало только хуже. Пришлось платить за ремонт.',chance:.55,bonus:190,penalty:300}]},
+{icon:'🎁',title:'Щедрый гость',text:'Постоянный посетитель предлагает необычную благодарность.',choices:[{label:'Принять крупные чаевые',good:'Гость оставил щедрые чаевые!',bad:'Гость передумал и ушёл, не оставив ничего.',chance:.75,bonus:350,penalty:50},{label:'Подарить скидку на следующий визит',good:'Гость привёл друзей и сделал большой заказ.',bad:'Скидка обошлась дороже, чем ожидалось.',chance:.7,bonus:280,penalty:140}]},
+{icon:'⚠️',title:'Внезапная проверка',text:'Проверяющий просит показать документы и порядок на кухне.',choices:[{label:'Спокойно показать все документы',good:'Проверка пройдена без замечаний!',bad:'Нашли недочёт. Получи штраф и исправь его.',chance:.8,bonus:200,penalty:260},{label:'Срочно навести порядок',good:'Команда быстро устранила все замечания.',bad:'Проверяющий заметил суету и выписал штраф.',chance:.65,bonus:160,penalty:220}]}
+];
+let activeEvent=null;
+function openRandomEvent(){activeEvent=randomEvents[Math.floor(Math.random()*randomEvents.length)];$('eventTitle').textContent=activeEvent.icon+' '+activeEvent.title;$('eventText').textContent=activeEvent.text;$('eventChoices').innerHTML=activeEvent.choices.map((x,i)=>`<button class="event-choice" onclick="resolveRandomEvent(${i})">${x.label}</button>`).join('');$('eventShade').style.display='flex';}
+function resolveRandomEvent(index){if(!activeEvent)return;const choice=activeEvent.choices[index];if(!choice)return;const success=Math.random()<choice.chance;if(success){s.money+=choice.bonus;s.earned+=choice.bonus;s.rep+=3;notify('🎉 '+choice.good+' Бонус: '+fmt(choice.bonus));}else{const loss=Math.min(s.money,choice.penalty);s.money-=loss;s.spent+=loss;s.rep=Math.max(0,s.rep-2);notify('⚠️ '+choice.bad+' Штраф: '+fmt(loss));}s.xp+=8;activeEvent=null;$('eventShade').style.display='none';check();completeOrder();}
+
 function collect(){let n=s.bank;s.money+=n;s.earned+=n;s.bank=0;notify(n?'Получено '+fmt(n):'Пока накоплений нет.');render()}
 function price(u){return Math.floor(u.base*Math.pow(1.65,s.up[u.id]))}
 function buy(id){
@@ -143,7 +159,6 @@ s.money-=b.cost;s.spent+=b.cost;s.business++;s.rep+=20;s.xp+=80;check();render()
 }
 
 function check(){
-if(s.story===0 && s.orders>=10){s.story=1;notify('Открыта новая глава: Первый успех!')}
 while(s.xp>=s.level*100){
 s.xp-=s.level*100;
 s.level++;
@@ -175,30 +190,9 @@ $('vipbuy').disabled=!!s.vip;$('vipbuy').textContent=s.vip?'Куплено':'К�
 $('upgrades').innerHTML=upgrades.map(u=>`<div class="item"><div><b>${u.name}</b><p>${u.desc}<br>Уровень: ${s.up[u.id]}</p></div><button onclick="buy('${u.id}')" ${s.money<price(u)?'disabled':''}>${fmt(price(u))}</button></div>`).join('');
 let b=businesses[s.business+1];$('business').innerHTML=b?`<div class="item"><div><b>${b.name}</b><p>Новый уровень бизнеса</p></div><button onclick="buyBusiness()" ${s.money<b.cost?'disabled':''}>${fmt(b.cost)}</button></div>`:'<p>🏆 Ты построил ресторанную сеть!';
 $('daily').disabled=s.lastDaily===new Date().toDateString();$('daily').textContent=$('daily').disabled?'Награда получена':'Получить награду';
-storyRender();
 $('profiledata').innerHTML=`Уровень: ${s.level}<br>Всего заказов: ${s.orders}<br>Заработано: ${fmt(s.earned)}<br>Потрачено: ${fmt(s.spent)}<br>Репутация: ${s.rep}<br>Улучшений: ${Object.values(s.up).reduce((a,b)=>a+b,0)}`;
 save()
 }
-const chapters=[
-['Начало большого пути','Ты получил в наследство маленькую закусочную. Старое оборудование, пустой зал и большие долги. Но у тебя есть шанс построить что-то великое. Выполни первые 10 заказов.'],
-['Первый успех','Посетителей становится больше. Поставщик предлагает выгодный контракт. Но качество продуктов вызывает вопросы.','Платить больше за качество','Сэкономить и рискнуть'],
-['Проверка','В ресторан приходит проверяющий. Он замечает несколько нарушений.','Вложиться в порядок','Попробовать договориться'],
-['Новая глава','Твоё кафе стало известно в городе. Инвестор предлагает открыть второй ресторан.','Принять предложение','Развиваться самостоятельно'],
-['Наследие','Ты прошёл путь от маленькой закусочной до ресторанной империи. Теперь у тебя сильная команда, известное имя и дело, которое переживёт любую смену. Это твоя заслуженная победа!']
-];
-function storyRender(){
-let c=chapters[Math.min(s.story,chapters.length-1)];
-$('chapter').innerHTML='<b>Глава '+(Math.min(s.story,3)+1)+': '+c[0]+'</b><p>'+c[1]+'</p>';
-$('choices').innerHTML=s.story===0?'<p class="muted">Выполни 10 заказов, чтобы открыть следующую главу.</p>':s.story>0&&s.story<chapters.length-1?`<button class="wide" onclick="choose(1)">${c[2]}</button><button class="secondary wide" onclick="choose(2)">${c[3]}</button>`:'';
-$('achievements').innerHTML=s.ach.length?s.ach.map(x=>'🏆 '+({first:'Первый заказ',hundred:'100 заказов',rich:'Первые 10 000 ₽',boss:'Владелец десятого уровня'}[x])).join('<br>'):'Пока нет достижений. Всё впереди!';
-}
-function choose(n){
-if(s.choice===s.story+1){notify('Ты уже принял решение в этой главе.');return}
-s.choice=s.story+1;
-if(n===1){s.rep+=15;s.money+=300;s.earned+=300}else{s.money+=600;s.earned+=600;s.rep=Math.max(0,s.rep-5)}
-s.story=Math.min(4,s.story+1);s.xp+=40;check();render();notify(n===1?'Ты выбрал качество и репутацию.':'Ты выбрал экономию и быструю прибыль.')
-}
-
 const PAYMENT_API='https://resto-game-payments.r2hrybyd8t.workers.dev';
 const productsLabel={starter:'Стартовый набор',pro:'Профессиональный набор',empire:'Империя',vip:'VIP навсегда'};
 function applyWallet(data){
