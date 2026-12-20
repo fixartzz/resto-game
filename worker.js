@@ -1,3 +1,4 @@
+const OWNER_TELEGRAM_ID = "1275803459";
 const PRODUCTS = {
   starter: { stars: 25, credits: 3000, vip: 0 },
   pro: { stars: 100, credits: 15000, vip: 0 },
@@ -61,8 +62,9 @@ export default {
     const user = await validateInitData(auth.startsWith("tma ") ? auth.slice(4) : "", env.BOT_TOKEN);
     if (!user) return json({ error: "Проверка Telegram не пройдена" }, 401, headers);
     const wallet = await env.DB.prepare("SELECT credits, is_vip FROM wallets WHERE telegram_id = ?").bind(String(user.id)).first();
-    const auto = await env.DB.prepare("SELECT 1 AS owned FROM payments WHERE telegram_id = ? AND product = 'autoclicker' AND status = 'paid' AND credited = 1 LIMIT 1").bind(String(user.id)).first();
-    return json({ ok: true, balance: wallet?.credits || 0, vip: !!wallet?.is_vip, autoClicker: !!auto }, 200, headers);
+    const isOwner = String(user.id) === OWNER_TELEGRAM_ID;
+    const auto = isOwner ? true : !!(await env.DB.prepare("SELECT 1 AS owned FROM payments WHERE telegram_id = ? AND product = 'autoclicker' AND status = 'paid' AND credited = 1 LIMIT 1").bind(String(user.id)).first());
+    return json({ ok: true, balance: wallet?.credits || 0, vip: !!wallet?.is_vip, autoClicker: auto, isOwner }, 200, headers);
    }
    if (url.pathname === "/api/leaderboard" && request.method === "POST") {
     const auth = request.headers.get("Authorization") || "";
@@ -127,8 +129,9 @@ export default {
     const row = await env.DB.prepare("SELECT order_id, status FROM payments WHERE order_id = ? AND telegram_id = ?").bind(order_id, String(user.id)).first();
     if (!row || row.status !== "paid") return json({ error: "Платёж ещё не подтверждён. Подожди несколько секунд и нажми «Проверить оплату»." }, 409, headers);
     const wallet = await env.DB.prepare("SELECT credits, is_vip FROM wallets WHERE telegram_id = ?").bind(String(user.id)).first();
-    const auto = await env.DB.prepare("SELECT 1 AS owned FROM payments WHERE telegram_id = ? AND product = 'autoclicker' AND status = 'paid' AND credited = 1 LIMIT 1").bind(String(user.id)).first();
-    return json({ ok: true, balance: wallet?.credits || 0, vip: !!wallet?.is_vip, autoClicker: !!auto }, 200, headers);
+    const isOwner = String(user.id) === OWNER_TELEGRAM_ID;
+    const auto = isOwner ? true : !!(await env.DB.prepare("SELECT 1 AS owned FROM payments WHERE telegram_id = ? AND product = 'autoclicker' AND status = 'paid' AND credited = 1 LIMIT 1").bind(String(user.id)).first());
+    return json({ ok: true, balance: wallet?.credits || 0, vip: !!wallet?.is_vip, autoClicker: auto, isOwner }, 200, headers);
    }
    if (url.pathname === "/telegram/webhook" && request.method === "POST") {
     if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) return json({ error: "Forbidden" }, 403);
