@@ -465,9 +465,9 @@ const upgrades=[
 ];
 const businesses=[
 {name:'Маленькая закусочная',cost:0},
-{name:'Городское кафе',cost:5000},
-{name:'Семейный ресторан',cost:30000},
-{name:'Премиум-ресторан',cost:160000},
+{name:'Городское кафе',cost:15000},
+{name:'Семейный ресторан',cost:90000},
+{name:'Премиум-ресторан',cost:480000},
 {name:'Ресторанная сеть',cost:800000}
 ];
 function applySavedData(d){
@@ -640,7 +640,7 @@ window.resolveRandomEvent=function(index){
 }
 function collect(){let n=Math.floor(s.bank);if(n>0){s.money+=n;s.earned+=n;s.bank=0;render();notify('🏦 Пассивный доход собран: +'+fmt(n)+' · на счету '+fmt(s.money));}else notify('🏦 Пока нечего собирать. Пассивный доход: '+fmt(incomeRate())+'/мин.');}
 function maxUpgradeLevel(){return (s.business+1)*5}
-function price(u){return Math.floor(u.base*Math.pow(1.85,s.up[u.id]))}
+function price(u){return Math.floor(u.base*3*Math.pow(1.85,s.up[u.id]))}
 function buy(id){
 let u=upgrades.find(x=>x.id===id);if(!u)return;
 if(s.up[id]>=maxUpgradeLevel()){notify('🔒 Достигнут лимит '+maxUpgradeLevel()+' уровня. Сначала улучши ресторан!');return}
