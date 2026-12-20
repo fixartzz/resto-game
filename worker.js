@@ -85,6 +85,14 @@ export default {
     if (!user) return json({ error: "Открой игру через Telegram" }, 401, headers);
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS chef_battles (telegram_id TEXT NOT NULL, battle_day TEXT NOT NULL, display_name TEXT NOT NULL, dish TEXT NOT NULL, score INTEGER NOT NULL, level INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (telegram_id, battle_day))").run();
     const body = await request.json();
+    const day = new Date().toISOString().slice(0, 10);
+    if (body.action === "list") {
+      const top = await env.DB.prepare("SELECT display_name, dish, score, level FROM chef_battles WHERE battle_day = ? ORDER BY score DESC, updated_at ASC LIMIT 50").bind(day).all();
+      const mine = await env.DB.prepare("SELECT score FROM chef_battles WHERE telegram_id = ? AND battle_day = ?").bind(String(user.id), day).first();
+      const rank = mine ? await env.DB.prepare("SELECT COUNT(*) + 1 AS position FROM chef_battles WHERE battle_day = ? AND score > ?").bind(day, Number(mine.score)).first() : null;
+      const total = await env.DB.prepare("SELECT COUNT(*) AS total FROM chef_battles WHERE battle_day = ?").bind(day).first();
+      return json({ ok: true, my_score: mine ? Number(mine.score) : null, rank: rank ? Number(rank.position) : null, total: Number(total?.total || 0), players: top.results || [] }, 200, headers);
+    }
     const dishes = ["Пельмени ручной лепки", "Стейк с овощами", "Десерт шефа"];
     const dish = dishes.includes(body.dish) ? body.dish : dishes[0];
     const precision = Math.max(55, Math.min(100, Math.floor(Number(body.precision) || 55)));
@@ -92,7 +100,6 @@ export default {
     const reputation = Math.max(0, Math.min(1000000, Math.floor(Number(body.rep) || 0)));
     const score = Math.min(100, Math.max(1, Math.round(precision * 0.72 + Math.min(level, 30) * 0.55 + Math.min(reputation, 100) * 0.12)));
     const displayName = [user.first_name, user.last_name].filter(Boolean).join(" ").trim().slice(0, 80) || (user.username ? "@" + user.username : "Игрок");
-    const day = new Date().toISOString().slice(0, 10);
     await env.DB.prepare("INSERT INTO chef_battles (telegram_id, battle_day, display_name, dish, score, level, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(telegram_id, battle_day) DO UPDATE SET display_name=excluded.display_name, dish=excluded.dish, score=MAX(chef_battles.score, excluded.score), level=excluded.level, updated_at=excluded.updated_at")
       .bind(String(user.id), day, displayName, dish, score, level, Date.now()).run();
     const top = await env.DB.prepare("SELECT display_name, dish, score, level FROM chef_battles WHERE battle_day = ? ORDER BY score DESC, updated_at ASC LIMIT 50").bind(day).all();
