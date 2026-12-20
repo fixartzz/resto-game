@@ -147,6 +147,12 @@ footer{padding:12px;color:#78867e;letter-spacing:1px}
 <button onclick="makeOrder()">🍽️ ПРИНЯТЬ ЗАКАЗ</button>
 <button class="secondary wide" onclick="collect()">💰 Забрать накопленный доход</button>
 </div>
+<div class="panel" id="homeAutoPanel">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+    <div style="min-width:0"><b>🤖 Денежный автокликер</b><p id="homeAutoStatus" class="muted" style="font-size:12px;line-height:1.45;margin:6px 0 0">Покупка навсегда за 500 ⭐ в разделе «Донат».</p></div>
+    <button id="homeAutoButton" class="secondary" style="min-width:105px" onclick="homeAutoAction()">500 ⭐</button>
+  </div>
+</div>
 <div class="location-head"><b>📍 Локации ресторана</b><small>Выбери, куда отправиться</small></div>
 <div class="location-grid">
 <button class="location" onclick="document.querySelector('[data-tab=home]').click()"><span class="loc-icon">🍳</span><b>Кухня</b><small>Принимай заказы и зарабатывай</small></button>
@@ -314,6 +320,7 @@ $('money').textContent=fmt(s.money);$('level').textContent=s.level;$('orders').t
 $('rank').textContent=s.level>=20?'Легенда':s.level>=10?'Управляющий':s.level>=5?'Шеф':'Новичок';
 $('reward').textContent=fmt(Math.floor(orderValue()*(s.vip?1.5:1)));$('income').textContent=fmt(incomeRate())+'/мин';$('rep').textContent=s.rep;
 $('restaurant').textContent=businesses[s.business].name;
+if($('homeAutoStatus')){$('homeAutoStatus').textContent=!s.autoClicker?'Покупка навсегда за 500 ⭐. Автоматически выполняет заказ каждые 3 секунды, пока игра открыта.':(s.autoClickerEnabled?'Работает: автоматически выполняет заказ каждые 3 секунды.':'Куплен навсегда, но сейчас выключен.');$('homeAutoButton').textContent=!s.autoClicker?'Купить · 500 ⭐':(s.autoClickerEnabled?'Выключить':'Включить');$('homeAutoButton').className=s.autoClickerEnabled?'':'secondary'}
 $('checkpayment').style.display=localStorage.getItem('smena_pending_order')?'block':'none';
 $('vipbuy').disabled=!!s.vip;$('vipbuy').textContent=s.vip?'Куплено':'Купить';if($('autobuy')){$('autobuy').disabled=!!s.autoClicker;$('autobuy').textContent=s.autoClicker?'Куплено':'Купить';$('autotoggle').disabled=!s.autoClicker;$('autotoggle').textContent=s.autoClickerEnabled?'Выключить':'Включить';$('autostatus').textContent=s.autoClicker?(s.autoClickerEnabled?'Автокликер работает: заказ каждые 3 секунды.':'Автокликер куплен, но выключен.'):'Сначала приобрети автокликер.'}
 $('upgrades').innerHTML=upgrades.map(u=>`<div class="item"><div><b>${u.name}</b><p>${u.desc}<br>Уровень: ${s.up[u.id]}</p></div><button onclick="buy('${u.id}')" ${s.money<price(u)?'disabled':''}>${fmt(price(u))}</button></div>`).join('');
@@ -337,7 +344,8 @@ function applyWallet(data){
  s.serverCredits=Math.max(Number(s.serverCredits)||0,total);
  if(data.vip)s.vip=true;if(data.autoClicker)s.autoClicker=true;
 }
-function toggleAutoClicker(){if(!s.autoClicker){notify('Сначала приобрети автокликер.');return}s.autoClickerEnabled=!s.autoClickerEnabled;save();render();notify(s.autoClickerEnabled?'🤖 Автокликер включён!':'Автокликер выключен.')}
+function toggleAutoClicker(){if(!s.autoClicker){notify('Сначала приобрети автокликер за 500 ⭐ в разделе «Донат».');return}s.autoClickerEnabled=!s.autoClickerEnabled;save();render();notify(s.autoClickerEnabled?'🤖 Автокликер включён: заказ каждые 3 секунды!':'Автокликер выключен.')}
+function homeAutoAction(){if(!s.autoClicker){document.querySelector('[data-tab="donate"]').click();notify('Купи денежный автокликер за 500 ⭐.');return}toggleAutoClicker()}
 async function syncWallet(){
  const tg=window.Telegram?.WebApp;
  if(!tg?.initData||PAYMENT_API.includes('YOUR-WORKER'))return;
