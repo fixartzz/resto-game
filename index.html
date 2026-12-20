@@ -551,7 +551,7 @@ function gameFX(target,amount,kind='money'){
  if(kind!=='tap')for(let i=0;i<7;i++){const coin=document.createElement('span');coin.className='fx-coin';coin.textContent=i%2?'✨':'🪙';coin.style.left=x+'px';coin.style.top=y+'px';coin.style.setProperty('--dx',(Math.cos(i*Math.PI/3.5)*75)+'px');coin.style.setProperty('--dy',(Math.sin(i*Math.PI/3.5)*65-35)+'px');document.body.appendChild(coin);setTimeout(()=>coin.remove(),900)}
 }
 function celebration(){for(let i=0;i<34;i++){const p=document.createElement('i');p.className='fx-confetti';p.style.left=(Math.random()*100)+'vw';p.style.background=['#ffe27b','#ff6597','#4de3d2','#9b83ff'][i%4];p.style.animationDelay=(Math.random()*.35)+'s';document.body.appendChild(p);setTimeout(()=>p.remove(),1900)}}
-function notify(t){$('news').textContent=t;const box=$('actionToast');if(box){box.innerHTML='<span class="toast-title">📋 Что изменилось</span>'+String(t);box.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.classList.remove('show'),2800);}}
+function notify(t){$('news').textContent=t;}
 function makeOrder(){
 if(Math.random()<0.01){openRandomEvent();return;}
 completeOrder();
