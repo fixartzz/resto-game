@@ -47,6 +47,7 @@ export default {
     if (!user) return json({ error: "Открой игру через Telegram" }, 401, headers);
     const body = await request.json(), product = PRODUCTS[body.product];
     if (!product) return json({ error: "Неизвестный товар" }, 400, headers);
+    if (body.product === "autoclicker" && String(user.id) === OWNER_TELEGRAM_ID) return json({ error: "Владельцу игры автокликер доступен бесплатно." }, 409, headers);
     await telegram(env, "setWebhook", { url: new URL("/telegram/webhook", request.url).toString(), secret_token: env.WEBHOOK_SECRET, allowed_updates: ["pre_checkout_query", "message"] });
     const orderId = crypto.randomUUID();
     const payload = JSON.stringify({ order_id: orderId, product: body.product });
