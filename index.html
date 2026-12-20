@@ -160,17 +160,17 @@ const $=id=>document.getElementById(id);
 const defaults=()=>({vip:false,serverCredits:0,money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[],milestoneClaims:[],perks:{order:0,income:0,xp:0}});
 let s=defaults();
 const upgrades=[
-{id:'cook',name:'👨‍🍳 Мастерство повара',desc:'Повышает прибыль с каждого заказа.',base:100,effect:'Больше денег за заказ'},
-{id:'staff',name:'🧑‍🍳 Дополнительный персонал',desc:'Персонал приносит пассивный доход.',base:180,effect:'Доход каждую минуту'},
-{id:'kitchen',name:'🔥 Новое оборудование',desc:'Ускоряет работу кухни.',base:250,effect:'Повышает прибыль'},
-{id:'ads',name:'📢 Реклама ресторана',desc:'Привлекает новых посетителей.',base:350,effect:'Больше заказов и репутации'}
+{id:'cook',name:'👨‍🍳 Мастерство повара',desc:'Постепенно увеличивает оплату за каждый заказ.',base:180,effect:'Больше денег за заказ'}, 
+{id:'staff',name:'🧑‍🍳 Дополнительный персонал',desc:'Команда приносит стабильный пассивный доход.',base:260,effect:'Доход каждую минуту'}, 
+{id:'kitchen',name:'🔥 Новое оборудование',desc:'Улучшает прибыль и пассивный доход.',base:420,effect:'Повышает прибыль'}, 
+{id:'ads',name:'📢 Реклама ресторана',desc:'Медленно наращивает поток гостей и репутацию.',base:600,effect:'Больше заказов и репутации'}
 ];
 const businesses=[
 {name:'Маленькая закусочная',cost:0},
-{name:'Городское кафе',cost:2500},
-{name:'Семейный ресторан',cost:12000},
-{name:'Премиум-ресторан',cost:55000},
-{name:'Ресторанная сеть',cost:200000}
+{name:'Городское кафе',cost:5000},
+{name:'Семейный ресторан',cost:30000},
+{name:'Премиум-ресторан',cost:160000},
+{name:'Ресторанная сеть',cost:800000}
 ];
 function save(){s.last=Date.now();try{localStorage.setItem('smena_legacy_v2',JSON.stringify(s))}catch(e){console.warn('Не удалось сохранить прогресс:',e)}}
 function load(){
@@ -190,8 +190,9 @@ s.bank+=gain;s.last=Date.now();
 if(gain>0){$('offline').style.display='block';$('offline').textContent='⏳ Пока тебя не было, ресторан заработал '+fmt(gain)+'!'}
 }
 function fmt(n){return Math.floor(n).toLocaleString('ru-RU')+' ₽'}
-function incomeRate(){return Math.floor((s.up.staff*8+s.up.kitchen*3+s.business*15)*(s.vip?1.25:1)*(1+(s.perks?.income||0)*0.1))}
-function orderValue(){return (25+s.up.cook*12+s.up.kitchen*5+s.business*10)*(1+(s.perks?.order||0)*0.1)}
+function incomeRate(){return Math.floor((s.up.staff*3+s.up.kitchen*1+s.business*8)*(s.vip?1.25:1)*(1+(s.perks?.income||0)*0.1))}
+function orderValue(){return (25+s.up.cook*7+s.up.kitchen*3+s.business*6)*(1+(s.perks?.order||0)*0.1)}
+function xpNeed(){return 120+s.level*55}
 function xpGain(n){return Math.floor(n*(1+(s.perks?.xp||0)*0.15))}
 function notify(t){$('news').textContent=t}
 function makeOrder(){
@@ -200,7 +201,7 @@ completeOrder();
 }
 function completeOrder(){
 let v=Math.floor((orderValue()+Math.floor(s.rep/10))*(s.vip?1.25:1));
-s.money+=v;s.earned+=v;s.orders++;s.rep+=1+Math.floor(s.up.ads/2);s.xp+=xpGain(12);
+s.money+=v;s.earned+=v;s.orders++;s.rep+=1+Math.floor(s.up.ads/2);s.xp+=xpGain(6);
 check();render();notify('Заказ выполнен! Получено '+fmt(v));
 }
 const randomEvents=[
@@ -217,23 +218,22 @@ function closeEventResult(){$('eventShade').style.display='none';$('eventChoices
 function resolveRandomEvent(index){if(!activeEvent)return;const choice=activeEvent.choices[index];if(!choice)return;const success=Math.random()<choice.chance;let moneyChange=0,repChange=0; if(success){moneyChange=choice.bonus;s.money+=moneyChange;s.earned+=moneyChange;repChange=3;s.rep+=repChange;}else{moneyChange=-Math.min(s.money,choice.penalty);s.money+=moneyChange;s.spent+=Math.abs(moneyChange);repChange=-2;s.rep=Math.max(0,s.rep-2);}s.xp+=xpGain(8);check();render();$('eventPrompt').textContent=success?'🎉 Удачный исход!':'⚠️ Неудача!';$('eventChoices').style.display='none';$('eventResult').style.display='block';$('eventResult').innerHTML='<b>'+(success?choice.good:choice.bad)+'</b><br><br><b>Что изменилось:</b><br>💰 Деньги: '+(moneyChange>=0?'+':'')+fmt(moneyChange)+'<br>⭐ Репутация: '+(repChange>=0?'+':'')+repChange+'<br>✨ Опыт: +8';$('eventResult').innerHTML+='<button class="wide" onclick="closeEventResult()">Продолжить заказ</button>';notify(success?'Событие завершилось удачно!':'Событие закончилось неудачей.');activeEvent=null;}
 
 function collect(){let n=s.bank;s.money+=n;s.earned+=n;s.bank=0;notify(n?'Получено '+fmt(n):'Пока накоплений нет.');render()}
-function price(u){return Math.floor(u.base*Math.pow(1.65,s.up[u.id]))}
+function price(u){return Math.floor(u.base*Math.pow(1.85,s.up[u.id]))}
 function buy(id){
 let u=upgrades.find(x=>x.id===id),p=price(u);if(s.money<p)return;
-s.money-=p;s.spent+=p;s.up[id]++;s.xp+=xpGain(15);check();render();notify('Улучшение приобретено: '+u.name)
+s.money-=p;s.spent+=p;s.up[id]++;s.xp+=xpGain(10);check();render();notify('Улучшение приобретено: '+u.name)
 }
 function buyBusiness(){
 let next=s.business+1;if(next>=businesses.length)return;
 let b=businesses[next];if(s.money<b.cost)return;
-s.money-=b.cost;s.spent+=b.cost;s.business++;s.rep+=20;s.xp+=xpGain(80);check();render();notify('Поздравляем! Теперь у тебя '+b.name+'!')
+s.money-=b.cost;s.spent+=b.cost;s.business++;s.rep+=12;s.xp+=xpGain(40);check();render();notify('Поздравляем! Теперь у тебя '+b.name+'!')
 }
 
 function check(){
-while(s.xp>=s.level*100){
-s.xp-=s.level*100;
+while(s.xp>=xpNeed()){
+s.xp-=xpNeed();
 s.level++;
-s.money+=s.level*100;
-let bonus=s.level*100;s.money+=bonus;s.earned+=bonus;notify('Новый уровень! Бонус '+fmt(bonus));
+let bonus=50+s.level*25;s.money+=bonus;s.earned+=bonus;notify('Новый уровень! Бонус '+fmt(bonus));
 if(s.level%5===0&&!s.milestoneClaims.includes(s.level)){s.pendingMilestone=s.level;}
 }
 let a=[
@@ -247,15 +247,15 @@ if(x[1]&&!s.ach.includes(x[0]))s.ach.push(x[0]);
 });
 }
 
-function chooseMilestoneReward(type){const level=Number(s.pendingMilestone);if(!level||s.milestoneClaims.includes(level))return;const rewards={order:{title:'💰 Рост выручки',desc:'+10% к доходу с каждого заказа'},income:{title:'🏦 Пассивный доход',desc:'+10% к доходу ресторана в минуту'},xp:{title:'⭐ Быстрое развитие',desc:'+15% к получаемому опыту'},cash:{title:'💵 Денежный резерв',desc:'Мгновенно получить '+fmt(level*500)}};if(!rewards[type])return;if(type==='cash'){const n=level*500;s.money+=n;s.earned+=n;}else{s.perks[type]=(s.perks[type]||0)+1;}s.milestoneClaims.push(level);s.pendingMilestone=0;$('levelRewardShade').style.display='none';save();render();notify('Открыто улучшение: '+rewards[type].title)}
-function showMilestoneReward(){if(!s.pendingMilestone||$('levelRewardShade').style.display==='flex')return;const level=s.pendingMilestone;$('levelRewardTitle').textContent='🎉 Уровень '+level+' достигнут!';$('levelRewardText').textContent='Выбери одно постоянное улучшение. Следующий выбор откроется на '+(level+5)+' уровне.';$('levelRewardChoices').innerHTML=[['order','💰 Рост выручки','+10% к доходу с каждого заказа'],['income','🏦 Пассивный доход','+10% к доходу в минуту'],['xp','⭐ Быстрое развитие','+15% к получаемому опыту'],['cash','💵 Денежный резерв','Получить '+fmt(level*500)+' прямо сейчас']].map(x=>`<button class="event-choice" onclick="chooseMilestoneReward('${x[0]}')"><b>${x[1]}</b><br><small>${x[2]}</small></button>`).join('');$('levelRewardShade').style.display='flex'}
+function chooseMilestoneReward(type){const level=Number(s.pendingMilestone);if(!level||s.milestoneClaims.includes(level))return;const rewards={order:{title:'💰 Рост выручки',desc:'+10% к доходу с каждого заказа'},income:{title:'🏦 Пассивный доход',desc:'+10% к доходу ресторана в минуту'},xp:{title:'⭐ Быстрое развитие',desc:'+15% к получаемому опыту'},cash:{title:'💵 Денежный резерв',desc:'Мгновенно получить '+fmt(level*500)}};if(!rewards[type])return;if(type==='cash'){const n=level*250;s.money+=n;s.earned+=n;}else{s.perks[type]=(s.perks[type]||0)+1;}s.milestoneClaims.push(level);s.pendingMilestone=0;$('levelRewardShade').style.display='none';save();render();notify('Открыто улучшение: '+rewards[type].title)}
+function showMilestoneReward(){if(!s.pendingMilestone||$('levelRewardShade').style.display==='flex')return;const level=s.pendingMilestone;$('levelRewardTitle').textContent='🎉 Уровень '+level+' достигнут!';$('levelRewardText').textContent='Выбери одно постоянное улучшение. Следующий выбор откроется на '+(level+5)+' уровне.';$('levelRewardChoices').innerHTML=[['order','💰 Рост выручки','+10% к доходу с каждого заказа'],['income','🏦 Пассивный доход','+10% к доходу в минуту'],['xp','⭐ Быстрое развитие','+15% к получаемому опыту'],['cash','💵 Денежный резерв','Получить '+fmt(level*250) прямо сейчас']].map(x=>`<button class="event-choice" onclick="chooseMilestoneReward('${x[0]}')"><b>${x[1]}</b><br><small>${x[2]}</small></button>`).join('');$('levelRewardShade').style.display='flex'}
 
 function daily(){
 let today=new Date().toDateString();if(s.lastDaily===today)return;
 let bonus=200+s.level*50;s.money+=bonus;s.earned+=bonus;s.lastDaily=today;render();notify('Ежедневный бонус: '+fmt(bonus))
 }
 function render(){
-$('money').textContent=fmt(s.money);$('level').textContent=s.level;$('orders').textContent=s.orders;$('xptext').textContent=s.xp+' / '+s.level*100;$('xpbar').style.width=(s.xp/(s.level*100)*100)+'%';
+$('money').textContent=fmt(s.money);$('level').textContent=s.level;$('orders').textContent=s.orders;$('xptext').textContent=s.xp+' / '+xpNeed();$('xpbar').style.width=(s.xp/xpNeed()*100)+'%';
 $('rank').textContent=s.level>=20?'Легенда':s.level>=10?'Управляющий':s.level>=5?'Шеф':'Новичок';
 $('reward').textContent=fmt(Math.floor(orderValue()*(s.vip?1.25:1)));$('income').textContent=fmt(incomeRate())+'/мин';$('rep').textContent=s.rep;
 $('restaurant').textContent=businesses[s.business].name;
