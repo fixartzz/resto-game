@@ -23,7 +23,7 @@ button:active{transform:translateY(1px);box-shadow:0 1px 0 #805b27}
 button:disabled{opacity:.4}
 button.secondary{background:#303c32;color:#f5f1e7;border:1px solid #53614f;box-shadow:0 3px 0 #172018}
 button.wide{width:100%;margin-top:9px}
-.tabs{position:fixed;z-index:100;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:8px 9px calc(8px + env(safe-area-inset-bottom));background:#111713ed;border-top:1px solid #465044;backdrop-filter:blur(14px);margin:0}
+.tabs{position:fixed;z-index:100;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:8px 9px calc(8px + env(safe-area-inset-bottom));background:#111713ed;border-top:1px solid #465044;backdrop-filter:blur(14px);margin:0}
 .tabs button{padding:9px 2px 8px;font-size:11px;background:#263027;color:#d9dfd4;border:1px solid #39483a;box-shadow:none;border-radius:11px}
 .tabs button.active{background:linear-gradient(180deg,#f0cc7a,#c49340);color:#1d1a12;border-color:#f0cc7a}
 .screen{display:none}.screen.active{display:block}
@@ -69,6 +69,7 @@ footer{text-align:center;color:#6e786f;font-size:10px;margin-top:16px}
 <button data-tab="shop">🛠️ Развитие</button>
 <button data-tab="profile">👤 Профиль</button>
 <button data-tab="donate">💎 Донат</button>
+<button data-tab="leaderboard">🏆 Топ</button>
 </nav>
 <section id="home" class="screen active">
 <div class="panel hero">
@@ -101,6 +102,20 @@ footer{text-align:center;color:#6e786f;font-size:10px;margin-top:16px}
 <div class="panel"><h3>👤 Профиль владельца</h3><div id="profiledata"></div></div>
 <div class="panel"><b>🏆 Достижения</b><div id="achievements" class="story"></div></div>
 <div class="panel"><b>💾 Сохранение</b><p class="muted">Прогресс автоматически хранится на этом устройстве.</p><button class="secondary wide" onclick="save();notify('Прогресс сохранён!')">Сохранить сейчас</button><button class="secondary wide" onclick="if(confirm('Сбросить весь прогресс?'))resetGame()">Начать заново</button></div>
+</section>
+<section id="leaderboard" class="screen">
+<div class="panel">
+<h3 class="section-title">🏆 Рейтинг владельцев</h3>
+<p class="muted" style="font-size:12px;line-height:1.5">Соревнуйся с другими игроками. Развивай ресторан, повышай репутацию и поднимайся в общем рейтинге.</p>
+<div class="stats" style="margin:12px 0">
+<div class="stat">ТВОЁ МЕСТО<b id="myrank">—</b></div>
+<div class="stat">ТВОИ ОЧКИ<b id="myscore">—</b></div>
+<div class="stat">ИГРОКОВ<b id="playercount">—</b></div>
+</div>
+<button class="wide" onclick="loadLeaderboard()">🔄 Обновить рейтинг</button>
+<div id="leaderboardlist" style="margin-top:12px"><p class="muted">Открой рейтинг, чтобы загрузить игроков.</p></div>
+</div>
+<div class="panel"><b>⚔️ Как соревноваться</b><p class="muted" style="font-size:12px;line-height:1.6">Получай очки за развитие ресторана: уровни, репутацию, заказы и заработок. Чем успешнее твой бизнес, тем выше место в таблице.</p></div>
 </section>
 <section id="donate" class="screen">
 <div class="panel"><h3>💎 Поддержать ресторан</h3><p class="muted">Покупки проходят через Telegram Stars. Это необязательно: игру можно пройти бесплатно.</p>
@@ -244,6 +259,25 @@ async function syncWallet(){
   await loadPurchaseHistory();
  }catch(e){console.warn('Wallet sync unavailable',e)}
 }
+function escapeLeaderboardText(value){
+ return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+async function loadLeaderboard(){
+ const tg=window.Telegram?.WebApp,box=$('leaderboardlist');
+ if(!box)return;
+ if(!tg?.initData){box.innerHTML='<p class="muted">Рейтинг доступен при открытии игры внутри Telegram.</p>';return}
+ box.innerHTML='<p class="muted">Загружаем таблицу игроков…</p>';
+ try{
+  const r=await fetch(PAYMENT_API+'/api/leaderboard',{method:'POST',headers:{'content-type':'application/json','Authorization':'tma '+tg.initData},body:JSON.stringify({level:s.level,rep:s.rep,orders:s.orders,earned:s.earned})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось загрузить рейтинг');
+  $('myrank').textContent='#'+Number(d.rank||1);
+  $('myscore').textContent=Number(d.score||0).toLocaleString('ru-RU');
+  $('playercount').textContent=Number(d.total||0).toLocaleString('ru-RU');
+  const medals=['🥇','🥈','🥉'];
+  const players=Array.isArray(d.players)?d.players:[];
+  box.innerHTML=players.length?players.map((p,i)=>'<div class="item"><div style="min-width:0"><b>'+ (medals[i]||('#'+(i+1))) +' '+escapeLeaderboardText(p.display_name||'Игрок')+'</b><p>Уровень '+Number(p.level||1)+' · Репутация '+Number(p.reputation||0)+' · Заказы '+Number(p.orders||0)+'</p></div><b class="gold" style="white-space:nowrap">'+Number(p.score||0).toLocaleString('ru-RU')+' очк.</b></div>').join(''):'<p class="muted">Пока в рейтинге только ты. Пригласи друзей, чтобы начать соревнование!</p>';
+ }catch(e){box.innerHTML='<p class="muted">'+escapeLeaderboardText(e.message||'Ошибка загрузки рейтинга')+'</p>'}
+}
 async function loadPurchaseHistory(){
  const box=$('purchasehistory'),tg=window.Telegram?.WebApp;
  if(!box)return;
@@ -302,6 +336,7 @@ function resetGame(){const paid=s.serverCredits||0,wasVip=s.vip;localStorage.rem
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
 document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));
 document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab))
+if(b.dataset.tab==='leaderboard')loadLeaderboard();
 });
 load();check();render();syncWallet();
 setInterval(()=>{s.bank+=incomeRate()/60;render()},1000);
