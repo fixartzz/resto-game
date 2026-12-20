@@ -474,7 +474,7 @@ function xpNeed(){return 120+s.level*55}
 function xpGain(n){return Math.floor(n*(1+(s.perks?.xp||0)*0.15))}
 function notify(t){$('news').textContent=t}
 function makeOrder(){
-if(Math.random()<0.05){openRandomEvent();return;}
+if(s.orders>0&&s.orders%100===0){openRandomEvent();return;}
 completeOrder();
 }
 function completeOrder(isAuto=false){
