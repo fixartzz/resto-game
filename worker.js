@@ -70,7 +70,7 @@ export default {
     const reputation = Math.max(0, Math.min(100000000, Math.floor(Number(body.rep) || 0)));
     const orders = Math.max(0, Math.min(100000000, Math.floor(Number(body.orders) || 0)));
     const earned = Math.max(0, Math.min(1000000000000, Math.floor(Number(body.earned) || 0)));
-    const score = Math.min(2000000000, level * 10000 + reputation * 100 + orders * 10 + Math.floor(earned / 100));
+    const score = Math.min(2000000000, level * 1000 + reputation * 20 + orders * 2 + Math.floor(Math.log10(earned + 1) * 500));
     const displayName = [user.first_name, user.last_name].filter(Boolean).join(" ").trim().slice(0, 80) || (user.username ? "@" + user.username : "Игрок");
     const username = (user.username || "").slice(0, 64);
     await env.DB.prepare("INSERT INTO leaderboard (telegram_id, display_name, username, level, reputation, orders, earned, score, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(telegram_id) DO UPDATE SET display_name=excluded.display_name, username=excluded.username, level=excluded.level, reputation=excluded.reputation, orders=excluded.orders, earned=excluded.earned, score=excluded.score, updated_at=excluded.updated_at")
