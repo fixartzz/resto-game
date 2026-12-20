@@ -191,6 +191,7 @@ $('upgrades').innerHTML=upgrades.map(u=>`<div class="item"><div><b>${u.name}</b>
 let b=businesses[s.business+1];$('business').innerHTML=b?`<div class="item"><div><b>${b.name}</b><p>Новый уровень бизнеса</p></div><button onclick="buyBusiness()" ${s.money<b.cost?'disabled':''}>${fmt(b.cost)}</button></div>`:'<p>🏆 Ты построил ресторанную сеть!';
 $('daily').disabled=s.lastDaily===new Date().toDateString();$('daily').textContent=$('daily').disabled?'Награда получена':'Получить награду';
 $('profiledata').innerHTML=`Уровень: ${s.level}<br>Всего заказов: ${s.orders}<br>Заработано: ${fmt(s.earned)}<br>Потрачено: ${fmt(s.spent)}<br>Репутация: ${s.rep}<br>Улучшений: ${Object.values(s.up).reduce((a,b)=>a+b,0)}`;
+$('achievements').innerHTML=s.ach.length?s.ach.map(x=>'🏆 '+({first:'Первый заказ',hundred:'100 заказов',rich:'Первые 10 000 ₽',boss:'Владелец десятого уровня'}[x])).join('<br>'):'Пока нет достижений.';
 save()
 }
 const PAYMENT_API='https://resto-game-payments.r2hrybyd8t.workers.dev';
