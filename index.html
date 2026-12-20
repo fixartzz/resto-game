@@ -280,6 +280,45 @@ footer{color:#a7a3d2}
  .hero h2{font-size:20px}
 }
 
+
+/* Круглая кнопка тапа без скачков экрана */
+.tap-button{
+ width:min( min(66vw, 250px), 250px);
+ height:min(66vw, 250px);
+ min-height:190px;
+ margin:18px auto 16px;
+ padding:18px;
+ border-radius:50% !important;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:5px;
+ background:
+ radial-gradient(circle at 35% 25%,#fff5b7 0%,#ffd66e 20%,#ff9b55 58%,#ef4e86 100%) !important;
+ border:6px solid #ffe9a4 !important;
+ outline:5px solid #8e56c9;
+ box-shadow:0 0 0 9px #8e56c933,0 12px 0 #9c3e69,0 18px 30px #08051caa,inset 0 5px 12px #fff8 !important;
+ color:#351744 !important;
+ transform:none !important;
+ touch-action:manipulation;
+ -webkit-tap-highlight-color:transparent;
+ user-select:none;
+ -webkit-user-select:none;
+}
+.tap-button:active{
+ transform:none !important;
+ filter:brightness(1.05);
+ box-shadow:0 0 0 9px #8e56c933,0 12px 0 #9c3e69,0 18px 30px #08051caa,inset 0 5px 12px #fff8 !important;
+}
+.tap-button .tap-emoji{font-size:clamp(42px,13vw,60px);line-height:1.1;filter:drop-shadow(0 3px 3px #8a4b4488)}
+.tap-button strong{font-size:clamp(23px,7vw,32px);font-weight:1000;letter-spacing:1.5px}
+.tap-button small{font-size:10px;font-weight:950;letter-spacing:1px}
+.hero{text-align:center}
+.hero .stats{text-align:center}
+.hero .tap-button{display:flex}
+html,body{overscroll-behavior:none}
+
 </style>
 </head>
 <body>
@@ -312,7 +351,7 @@ footer{color:#a7a3d2}
 <div class="stat">Доход/мин<b id="income">0 ₽</b></div>
 <div class="stat">Репутация<b id="rep">0</b></div>
 </div>
-<button onclick="makeOrder()">🍽️ ПРИНЯТЬ ЗАКАЗ</button>
+<button class="tap-button" onclick="makeOrder()" aria-label="Принять заказ"><span class="tap-emoji">🍽️</span><strong>ТАП!</strong><small>ПРИНЯТЬ ЗАКАЗ</small></button>
 <button class="secondary wide" onclick="collect()">💰 Забрать накопленный доход</button>
 </div>
 <div class="panel" id="homeAutoPanel">
