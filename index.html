@@ -112,6 +112,174 @@ button:disabled{filter:grayscale(.8);opacity:.45}
 footer{padding:12px;color:#78867e;letter-spacing:1px}
 @media(min-width:650px){body{max-width:760px}.tabs{width:min(760px,100%)}}
 
+
+/* COLOR POP GAME UI: яркий ресторанный tycoon */
+:root{
+ --bg:#101026;--panel:#1b1b3b;--panel2:#25254b;--line:#414176;
+ --gold:#ffd166;--muted:#b7b8d7;--pink:#ff5c9a;--cyan:#4de3d2;--purple:#8d72ff;
+}
+html{background:#101026}
+body{
+ background:
+ radial-gradient(ellipse at 8% 2%,#5735a866 0,transparent 34%),
+ radial-gradient(ellipse at 95% 16%,#e83e7960 0,transparent 29%),
+ radial-gradient(ellipse at 50% 80%,#1a8c9a30 0,transparent 42%),
+ linear-gradient(160deg,#11112b,#15152f 55%,#0d1026);
+ color:#fff9ff;
+}
+header{
+ margin:0 -12px 13px;padding:15px 15px 14px;
+ background:linear-gradient(105deg,#472d8f,#7136a0 48%,#bd397f);
+ border:0;border-bottom:3px solid #ffcf69;border-radius:0 0 18px 18px;
+ box-shadow:0 8px 26px #05051a88;
+}
+h1{font-size:21px;font-weight:950;letter-spacing:1.2px}
+header .gold{color:#ffe27a}
+header small{color:#f5dafa}
+#rank{
+ background:#211b4d;border:1px solid #a68aff;color:#ffe27a;
+ border-radius:20px;padding:7px 10px;font-weight:900;
+}
+.stats{gap:7px}
+.stat{
+ background:linear-gradient(145deg,#292957,#1c1c42);
+ border:1px solid #55558e;border-bottom:3px solid #7962dd;
+ border-radius:13px;padding:11px 5px;color:#c9c8ee;
+ box-shadow:0 5px 13px #07071c55;
+}
+.stat b{color:#fff;font-size:17px;text-shadow:0 2px 9px #8e6dff66}
+.panel{
+ background:linear-gradient(145deg,#272750,#191936 78%);
+ border:1px solid #4d4d83;border-radius:17px;padding:14px;
+ box-shadow:0 8px 22px #08081f66,inset 0 1px #ffffff12;
+}
+.panel h3,.section-title{color:#ffe078;font-weight:900}
+button{
+ border:0;border-radius:12px;
+ background:linear-gradient(135deg,#ffe27b,#ff9e56 55%,#ff668e);
+ color:#29143a;font-weight:950;letter-spacing:.25px;
+ box-shadow:0 4px 0 #a94368,0 8px 16px #f15b9b28;
+ transition:transform .12s,filter .12s;
+}
+button:active{transform:translateY(2px) scale(.99);filter:brightness(1.08);box-shadow:0 2px 0 #a94368}
+button:disabled{filter:grayscale(.7);opacity:.42}
+button.secondary{
+ background:linear-gradient(135deg,#3b3976,#292954);
+ border:1px solid #7770c2;color:#f5f0ff;box-shadow:0 4px 0 #171638;
+}
+.hero{
+ padding:19px 14px 16px;
+ background:
+ radial-gradient(circle at 50% 0%,#ffcf6d44,transparent 45%),
+ linear-gradient(145deg,#653a9e,#34306f 48%,#1d2455);
+ border:1px solid #9a75dc;border-radius:20px;
+ box-shadow:0 10px 28px #09091f88,inset 0 1px #ffffff30;
+}
+.screen#home>.hero{
+ background-image:
+ linear-gradient(0deg,#17163bf2,#332267c9 62%,#7b438a88),
+ url('https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=900&q=80');
+ background-size:cover;background-position:center;
+}
+.hero:before{
+ background:radial-gradient(circle at 50% 0%,#ffe47a55,transparent 55%);
+}
+.hero:after{
+ color:#ffe27b;border-color:#ffffff30;font-weight:900;
+ text-shadow:0 2px 8px #111;
+}
+.hero .emoji{font-size:54px;filter:drop-shadow(0 7px 9px #09051b)}
+.hero h2{color:#fff;font-size:23px;text-shadow:0 3px 12px #100a35}
+.hero .stats .stat{background:#17163cbd;border-color:#ffffff30;border-bottom-color:#ffd166}
+.hero button:not(.secondary){
+ background:linear-gradient(100deg,#ffe47a,#ffad55 48%,#ff6597);
+ font-size:15px;padding:16px;border-radius:14px;
+}
+.progress{height:11px;background:#11112c;border:1px solid #6260a0;border-radius:20px}
+.progress div{background:linear-gradient(90deg,#4de3d2,#7e8dff,#ff6eae);box-shadow:0 0 12px #6b9cff}
+#homeAutoPanel{
+ background:linear-gradient(110deg,#252052,#44286d 58%,#71366c);
+ border:1px solid #a56bd0;box-shadow:0 8px 20px #08071f77;
+}
+#homeAutoPanel b{color:#ffe27b}
+.location-head{color:#fff;font-weight:900}
+.location-head small{color:#b9b8e3}
+.location{
+ min-height:132px;border-radius:15px;border:1px solid #7d6ac1;
+ background-color:#282454;box-shadow:0 7px 16px #08071d77;
+}
+.location:before{background:linear-gradient(0deg,#11102df2,#21154d44 95%)}
+.location:after{color:#ffe078}
+.location .loc-icon{font-size:31px;filter:drop-shadow(0 3px 7px #000)}
+.location b{color:#fff;font-size:13px;text-shadow:0 2px 7px #000}
+.location small{color:#e4dafa}
+.item{border-bottom:1px solid #454477;padding:13px 2px}
+.item b{color:#fff1c5;font-size:13px}
+.item p{color:#c1c0df;line-height:1.45}
+.item small{color:#ffe078;font-weight:800}
+.item button{border-radius:10px}
+.notice{background:linear-gradient(100deg,#563b77,#7a3d70);border:1px solid #d27fc4;color:#fff0a8;border-radius:13px}
+.tabs{
+ gap:5px;padding:8px 7px calc(8px + env(safe-area-inset-bottom));
+ background:#11112bf2;border-top:1px solid #6c5aab;
+ box-shadow:0 -8px 25px #050518aa;
+}
+.tabs button{
+ border:1px solid #4a477e;border-radius:12px;
+ background:linear-gradient(160deg,#292850,#1b1b3c);
+ color:#d5d1f6;box-shadow:none;
+ padding:10px 1px 9px;font-size:9px;font-weight:800;
+}
+.tabs button.active{
+ background:linear-gradient(145deg,#ffe27b,#ff9b67 60%,#ff6c9c);
+ border-color:#ffe27b;color:#2a1740;
+ box-shadow:0 0 14px #ff9a7a66;
+}
+.battle-dishes{gap:9px}
+.dish-card{
+ background:linear-gradient(145deg,#34316c,#22214c);
+ border:1px solid #6d67b2;border-radius:13px;
+ color:#fff;box-shadow:0 5px 13px #08071e66;
+}
+.dish-card.selected{
+ border:2px solid #ffe078;
+ background:linear-gradient(145deg,#59428d,#30265f);
+ box-shadow:0 0 0 3px #ffd16626,0 7px 18px #08071e88;
+}
+.dish-card b{color:#fff1c5}
+.dish-card small{color:#d3d0f0}
+.dish-photo{border-radius:9px}
+#leaderboardlist .item,#battleList .item{
+ background:linear-gradient(110deg,#302b62,#202044);
+ border:1px solid #56518e;border-radius:12px;
+}
+#leaderboardlist .item:first-child,#battleList .item:first-child{
+ background:linear-gradient(105deg,#61462b,#4c3267);
+ border-color:#ffd166;
+}
+#leaderboardlist .gold,#battleList .gold{color:#ffe078}
+.event-shade{background:#08071ddd;backdrop-filter:blur(8px)}
+.event-card{
+ background:linear-gradient(145deg,#38306e,#1b1a3e);
+ border:1px solid #c18bff;border-radius:19px;
+ box-shadow:0 18px 60px #000b;
+}
+.event-card h2{color:#ffe078}
+.event-choice{
+ background:linear-gradient(120deg,#39336f,#29234f);
+ color:#fff;border:1px solid #766cc1;border-radius:12px;
+}
+.event-choice:active{background:#ffcb6b;color:#24153a}
+#news{color:#d9d4f5}
+footer{color:#a7a3d2}
+@media(max-width:390px){
+ body{padding-left:9px;padding-right:9px}
+ .tabs{gap:3px}
+ .tabs button{font-size:8px}
+ .stat b{font-size:15px}
+ .hero h2{font-size:20px}
+}
+
 </style>
 </head>
 <body>
