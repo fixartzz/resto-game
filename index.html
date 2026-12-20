@@ -79,6 +79,11 @@ footer{text-align:center;color:#6e786f;font-size:11px;margin-top:18px}
 <div class="item"><div><b>👑 VIP навсегда</b><p>Постоянно +25% к доходу от заказов и бизнеса</p><small>500 ⭐</small></div><button id="vipbuy" onclick="buyStars('vip')" ${s.vip?'disabled':''}>${s.vip?'Куплено':'Купить'}</button></div>
 <p id="paymentstatus" class="muted">Оплата доступна после подключения платёжного сервера.</p>
 <button id="checkpayment" class="secondary wide" style="display:none" onclick="checkPendingPayment()">Проверить оплату</button>
+<div class="panel" style="margin-top:14px;margin-bottom:0">
+<b>🧾 История покупок</b>
+<div id="purchasehistory" class="muted" style="font-size:13px;margin-top:10px">Загружаем историю…</div>
+<button class="secondary wide" onclick="loadPurchaseHistory()">Обновить историю</button>
+</div>
 </div>
 <div class="panel"><b>❤️ Спасибо за поддержку!</b><p class="muted">Все покупки добровольные. Игровые покупки не дают преимуществ вне игры.</p></div>
 </section>
@@ -208,7 +213,26 @@ async function syncWallet(){
  try{
   const r=await fetch(PAYMENT_API+'/api/sync',{method:'POST',headers:{'Authorization':'tma '+tg.initData}});
   if(!r.ok)return;const d=await r.json();applyWallet(d);save();render();
+  await loadPurchaseHistory();
  }catch(e){console.warn('Wallet sync unavailable',e)}
+}
+async function loadPurchaseHistory(){
+ const box=$('purchasehistory'),tg=window.Telegram?.WebApp;
+ if(!box)return;
+ if(!tg?.initData){box.textContent='История доступна при открытии игры в Telegram.';return}
+ box.textContent='Загружаем историю…';
+ try{
+  const r=await fetch(PAYMENT_API+'/api/history',{method:'POST',headers:{'Authorization':'tma '+tg.initData}});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось загрузить историю');
+  const items=Array.isArray(d.purchases)?d.purchases:[];
+  if(!items.length){box.textContent='Покупок пока нет.';return}
+  const names={starter:'Стартовый набор',pro:'Профессиональный набор',empire:'Империя',vip:'VIP навсегда'};
+  box.innerHTML=items.map(x=>{
+   const date=Number(x.paid_at)>0?new Date(Number(x.paid_at)).toLocaleString('ru-RU'):'Дата не указана';
+   const bonus=x.is_vip?'VIP навсегда':Number(x.credits).toLocaleString('ru-RU')+' игровых рублей';
+   return '<div style="padding:9px 0;border-bottom:1px solid #333c34"><b>'+((names[x.product])||'Покупка')+'</b><br><span>'+Number(x.stars||0)+' ⭐ · '+bonus+'</span><br><small>'+date+'</small></div>';
+  }).join('');
+ }catch(e){box.textContent='Не удалось загрузить историю. Проверь соединение и обнови.';console.warn('Purchase history unavailable',e)}
 }
 async function buyStars(product){
  const tg=window.Telegram?.WebApp;
@@ -241,7 +265,7 @@ async function redeemOrder(orderId){
  try{
   const r=await fetch(PAYMENT_API+'/api/redeem',{method:'POST',headers:{'content-type':'application/json','Authorization':'tma '+tg.initData},body:JSON.stringify({order_id:orderId})});
   const d=await r.json();if(!r.ok)throw new Error(d.error||'Проверка оплаты не завершена');
-  applyWallet(d);save();render()
+  applyWallet(d);save();render();await loadPurchaseHistory()
   localStorage.removeItem('smena_pending_order');$('checkpayment').style.display='none';$('paymentstatus').textContent='Покупка начислена. Спасибо за поддержку!';notify('Покупка успешно начислена!');
  }catch(e){$('paymentstatus').textContent=e.message;$('checkpayment').style.display='block'}
 }
