@@ -199,7 +199,7 @@ completeOrder();
 }
 function completeOrder(){
 let v=Math.floor((orderValue()+Math.floor(s.rep/10))*(s.vip?1.25:1));
-v=Math.floor(v*(1+(s.perks?.order||0)*0.1));s.money+=v;s.earned+=v;s.orders++;s.rep+=1+Math.floor(s.up.ads/2);s.xp+=xpGain(12);
+s.money+=v;s.earned+=v;s.orders++;s.rep+=1+Math.floor(s.up.ads/2);s.xp+=xpGain(12);
 check();render();notify('Заказ выполнен! Получено '+fmt(v));
 }
 const randomEvents=[
