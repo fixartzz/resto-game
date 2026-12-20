@@ -194,7 +194,7 @@ if(n===1){s.rep+=15;s.money+=300;s.earned+=300}else{s.money+=600;s.earned+=600;s
 s.story=Math.min(4,s.story+1);s.xp+=40;check();render();notify(n===1?'Ты выбрал качество и репутацию.':'Ты выбрал экономию и быструю прибыль.')
 }
 
-const PAYMENT_API='https://YOUR-WORKER.workers.dev';
+const PAYMENT_API='https://resto-game-payments.r2hrybyd8t.workers.dev';
 const productsLabel={starter:'Стартовый набор',pro:'Профессиональный набор',empire:'Империя',vip:'VIP навсегда'};
 function applyWallet(data){
  const total=Math.max(0,Number(data.balance)||0),delta=Math.max(0,total-(Number(s.serverCredits)||0));
