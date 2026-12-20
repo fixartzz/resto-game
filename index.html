@@ -272,6 +272,9 @@ button.secondary{
 .event-choice:active{background:#ffcb6b;color:#24153a}
 #news{color:#d9d4f5}
 footer{color:#a7a3d2}
+.action-toast{position:fixed;z-index:10000;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,14px);width:calc(100% - 28px);max-width:520px;padding:13px 16px;border:1px solid #9a83ee;border-radius:14px;background:linear-gradient(120deg,#30245f,#5b327b 60%,#873d78);color:#fff;font-size:13px;font-weight:800;line-height:1.45;text-align:center;box-shadow:0 8px 26px #050518bb;opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease}
+.action-toast.show{opacity:1;transform:translate(-50%,0)}
+.action-toast .toast-title{display:block;color:#ffe27b;font-size:14px;margin-bottom:3px}
 @media(max-width:390px){
  body{padding-left:9px;padding-right:9px}
  .tabs{gap:3px}
@@ -431,6 +434,7 @@ html,body{overscroll-behavior:none}
 </div>
 <div class="panel"><b>❤️ Спасибо за поддержку!</b><p class="muted">Все покупки добровольные. Игровые покупки не дают преимуществ вне игры.</p></div>
 </section>
+<div id="actionToast" class="action-toast" aria-live="polite"></div>
 <div id="levelRewardShade" class="event-shade"><div class="event-card"><div style="font-size:38px">🏆</div><h2 id="levelRewardTitle">Новая награда!</h2><p id="levelRewardText">Выбери улучшение.</p><div id="levelRewardChoices"></div></div></div>
 <div id="eventShade" class="event-shade"><div class="event-card"><div style="font-size:38px">🎲</div><h2 id="eventTitle">Случайное событие</h2><p id="eventText"></p><b class="gold" id="eventPrompt">Выбери действие, чтобы продолжить заказ:</b><div id="eventChoices"></div><div id="eventResult" style="display:none;margin-top:14px;padding:12px;background:#242c26;border-radius:12px;line-height:1.55"></div></div></div>
 <footer>СЕНАТ ОБЩЕПИТА • Версия 3.0</footer>
@@ -473,15 +477,17 @@ function incomeRate(){return Math.floor((s.up.staff*3+s.up.kitchen*1+s.business*
 function orderValue(){return (25+s.up.cook*7+s.up.kitchen*3+s.business*6)*(1+(s.perks?.order||0)*0.1)}
 function xpNeed(){return 120+s.level*55}
 function xpGain(n){return Math.floor(n*(1+(s.perks?.xp||0)*0.15))}
-function notify(t){$('news').textContent=t}
+let toastTimer=null;
+function notify(t){$('news').textContent=t;const box=$('actionToast');if(box){box.innerHTML='<span class="toast-title">📋 Что изменилось</span>'+String(t);box.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.classList.remove('show'),2800);}}
 function makeOrder(){
 if(s.orders>0&&s.orders%100===0){openRandomEvent();return;}
 completeOrder();
 }
 function completeOrder(isAuto=false){
 let v=Math.floor((orderValue()+Math.floor(s.rep/10))*(s.vip?1.5:1));
-s.money+=v;s.earned+=v;s.orders++;s.rep+=1+Math.floor(s.up.ads/2);s.xp+=xpGain(6);
-check();render();if(!isAuto)notify('Заказ выполнен! Получено '+fmt(v));
+const repGain=1+Math.floor(s.up.ads/2),experience=xpGain(6);
+s.money+=v;s.earned+=v;s.orders++;s.rep+=repGain;s.xp+=experience;
+check();render();if(!isAuto)notify('🍽️ Заказ принят: деньги +'+fmt(v)+' · репутация +'+repGain+' · опыт +'+experience+' · всего заказов '+s.orders);
 }
 const randomEvents=[
 {icon:'🧾',title:'Ошибка в счёте',text:'Гость заметил лишнюю позицию в чеке. Как поступишь?',choices:[{label:'Честно вернуть деньги',good:'Гость оценил честность и оставил чаевые.',bad:'Гость всё равно недоволен, а возврат ударил по кассе.',chance:.8,bonus:180,penalty:90},{label:'Предложить десерт за счёт заведения',good:'Гость доволен и рассказал о кафе друзьям.',bad:'Десерт оказался дорогим, а гость ушёл без чаевых.',chance:.65,bonus:260,penalty:130}]},
@@ -496,16 +502,16 @@ function openRandomEvent(){activeEvent=randomEvents[Math.floor(Math.random()*ran
 function closeEventResult(){$('eventShade').style.display='none';$('eventChoices').style.display='block';$('eventResult').style.display='none';$('eventPrompt').textContent='Выбери действие, чтобы продолжить заказ:';completeOrder();}
 function resolveRandomEvent(index){if(!activeEvent)return;const choice=activeEvent.choices[index];if(!choice)return;const success=Math.random()<choice.chance;let moneyChange=0,repChange=0; if(success){moneyChange=choice.bonus;s.money+=moneyChange;s.earned+=moneyChange;repChange=3;s.rep+=repChange;}else{moneyChange=-Math.min(s.money,choice.penalty);s.money+=moneyChange;s.spent+=Math.abs(moneyChange);repChange=-2;s.rep=Math.max(0,s.rep-2);}s.xp+=xpGain(8);check();render();$('eventPrompt').textContent=success?'🎉 Удачный исход!':'⚠️ Неудача!';$('eventChoices').style.display='none';$('eventResult').style.display='block';$('eventResult').innerHTML='<b>'+(success?choice.good:choice.bad)+'</b><br><br><b>Что изменилось:</b><br>💰 Деньги: '+(moneyChange>=0?'+':'')+fmt(moneyChange)+'<br>⭐ Репутация: '+(repChange>=0?'+':'')+repChange+'<br>✨ Опыт: +8';$('eventResult').innerHTML+='<button class="wide" onclick="closeEventResult()">Продолжить заказ</button>';notify(success?'Событие завершилось удачно!':'Событие закончилось неудачей.');activeEvent=null;}
 
-function collect(){let n=s.bank;s.money+=n;s.earned+=n;s.bank=0;notify(n?'Получено '+fmt(n):'Пока накоплений нет.');render()}
+function collect(){let n=Math.floor(s.bank);if(n>0){s.money+=n;s.earned+=n;s.bank=0;render();notify('🏦 Пассивный доход собран: +'+fmt(n)+' · на счету '+fmt(s.money));}else notify('🏦 Пока нечего собирать. Пассивный доход: '+fmt(incomeRate())+'/мин.');}
 function price(u){return Math.floor(u.base*Math.pow(1.85,s.up[u.id]))}
 function buy(id){
 let u=upgrades.find(x=>x.id===id),p=price(u);if(s.money<p)return;
-s.money-=p;s.spent+=p;s.up[id]++;s.xp+=xpGain(10);check();render();notify('Улучшение приобретено: '+u.name)
+const beforeIncome=incomeRate(),beforeOrder=orderValue(),experience=xpGain(10);s.money-=p;s.spent+=p;s.up[id]++;s.xp+=experience;check();render();notify('🛠️ Куплено: '+u.name+' · потрачено −'+fmt(p)+' · уровень улучшения '+s.up[id]+' · заказ '+fmt(beforeOrder)+' → '+fmt(orderValue())+' · доход/мин '+fmt(beforeIncome)+' → '+fmt(incomeRate())+' · опыт +'+experience)
 }
 function buyBusiness(){
 let next=s.business+1;if(next>=businesses.length)return;
 let b=businesses[next];if(s.money<b.cost)return;
-s.money-=b.cost;s.spent+=b.cost;s.business++;s.rep+=12;s.xp+=xpGain(40);check();render();notify('Поздравляем! Теперь у тебя '+b.name+'!')
+const oldIncome=incomeRate(),experience=xpGain(40);s.money-=b.cost;s.spent+=b.cost;s.business++;s.rep+=12;s.xp+=experience;check();render();notify('🏢 Новый бизнес: '+b.name+' · потрачено −'+fmt(b.cost)+' · доход/мин '+fmt(oldIncome)+' → '+fmt(incomeRate())+' · репутация +12 · опыт +'+experience)
 }
 
 function check(){
@@ -531,7 +537,7 @@ function showMilestoneReward(){if(!s.pendingMilestone||$('levelRewardShade').sty
 
 function daily(){
 let today=new Date().toDateString();if(s.lastDaily===today)return;
-let bonus=200+s.level*50;s.money+=bonus;s.earned+=bonus;s.lastDaily=today;render();notify('Ежедневный бонус: '+fmt(bonus))
+let bonus=200+s.level*50;s.money+=bonus;s.earned+=bonus;s.lastDaily=today;render();notify('🎁 Ежедневный бонус: деньги +'+fmt(bonus)+' · баланс '+fmt(s.money))
 }
 function render(){
 $('money').textContent=fmt(s.money);$('level').textContent=s.level;$('orders').textContent=s.orders;$('xptext').textContent=s.xp+' / '+xpNeed();$('xpbar').style.width=(s.xp/xpNeed()*100)+'%';
