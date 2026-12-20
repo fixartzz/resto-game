@@ -638,19 +638,19 @@ window.resolveRandomEvent=function(index){
  notify(success?'СЕНАТОР: твоё решение принесло пользу.':'СЕНАТОР: решение имело последствия. Учти это в следующей смене.');
  activeEvent=null;save();
 }
-function collect(){let n=Math.floor(s.bank);if(n>0){s.money+=n;s.earned+=n;s.bank=0;render();notify('🏦 Пассивный доход собран: +'+fmt(n)+' · на счету '+fmt(s.money));}else notify('🏦 Пока нечего собирать. Пассивный доход: '+fmt(incomeRate())+'/мин.');}
+function collect(){let n=Math.floor(s.bank);if(n>0){s.money+=n;s.earned+=n;s.bank=0;render();notify('🏦 Пассивный доход собран: +'+fmt(n)+' ₽ · баланс: '+fmt(s.money)+' ₽');}else notify('🏦 Пока нечего собирать. Пассивный доход: '+fmt(incomeRate())+' ₽ в минуту.');}
 function maxUpgradeLevel(){return (s.business+1)*5}
 function price(u){return s.isOwner?0:Math.floor(u.base*3*Math.pow(1.85,s.up[u.id]))}
 function buy(id){
 let u=upgrades.find(x=>x.id===id);if(!u)return;
-if(s.up[id]>=maxUpgradeLevel()){notify('🔒 Достигнут лимит '+maxUpgradeLevel()+' уровня. Сначала улучши ресторан!');return}
+if(s.up[id]>=maxUpgradeLevel()){notify('🔒 Достигнут предел прокачки: '+maxUpgradeLevel()+' уровень. Сначала улучши ресторан!');return}
 let p=price(u);if(!s.isOwner&&s.money<p)return;
-const beforeIncome=incomeRate(),beforeOrder=orderValue(),experience=xpGain(10);if(!s.isOwner){s.money-=p;s.spent+=p;}s.up[id]++;s.xp+=experience;check();render();gameFX('upgrades','🛠️ Улучшение куплено','reward');notify('🛠️ Куплено: '+u.name+' · потрачено −'+fmt(p)+' · уровень улучшения '+s.up[id]+' · заказ '+fmt(beforeOrder)+' → '+fmt(orderValue())+' · доход/мин '+fmt(beforeIncome)+' → '+fmt(incomeRate())+' · опыт +'+experience)
+const beforeIncome=incomeRate(),beforeOrder=orderValue(),experience=xpGain(10);if(!s.isOwner){s.money-=p;s.spent+=p;}s.up[id]++;s.xp+=experience;check();render();gameFX('upgrades','🛠️ Улучшение куплено','reward');notify('🛠️ '+(s.isOwner?'Бесплатно улучшено: ':'Куплено: ')+u.name+(s.isOwner?'':' · потрачено −'+fmt(p)+' ₽')+' · уровень: '+s.up[id]+' · стоимость заказа: '+fmt(beforeOrder)+' → '+fmt(orderValue())+' ₽ · доход в минуту: '+fmt(beforeIncome)+' → '+fmt(incomeRate())+' ₽ · опыт: +'+experience)
 }
 function buyBusiness(){
 let next=s.business+1;if(next>=businesses.length)return;
 let b=businesses[next];if(!s.isOwner&&s.money<b.cost)return;
-const oldIncome=incomeRate(),experience=xpGain(40);if(!s.isOwner){s.money-=b.cost;s.spent+=b.cost;}s.business++;s.rep+=12;s.xp+=experience;check();render();gameFX('business','🏢 Новый ресторан!','reward');celebration();notify('🏢 Новый бизнес: '+b.name+' · потрачено −'+fmt(b.cost)+' · доход/мин '+fmt(oldIncome)+' → '+fmt(incomeRate())+' · репутация +12 · опыт +'+experience)
+const oldIncome=incomeRate(),experience=xpGain(40);if(!s.isOwner){s.money-=b.cost;s.spent+=b.cost;}s.business++;s.rep+=12;s.xp+=experience;check();render();gameFX('business','🏢 Новый ресторан!','reward');celebration();notify('🏢 Открыт новый ресторан: '+b.name+(s.isOwner?' · бесплатно':' · потрачено −'+fmt(b.cost)+' ₽')+' · доход в минуту: '+fmt(oldIncome)+' → '+fmt(incomeRate())+' ₽ · репутация: +12 · опыт: +'+experience)
 }
 
 function check(){
@@ -672,8 +672,8 @@ if(x[1]&&!s.ach.includes(x[0]))s.ach.push(x[0]);
 });
 }
 
-function chooseMilestoneReward(type){const level=Number(s.pendingMilestone);if(!level||s.milestoneClaims.includes(level))return;const rewards={order:{title:'💰 Рост выручки',desc:'+10% к доходу с каждого заказа'},income:{title:'🏦 Пассивный доход',desc:'+10% к доходу ресторана в минуту'},xp:{title:'⭐ Быстрое развитие',desc:'+15% к получаемому опыту'},cash:{title:'💵 Денежный резерв',desc:'Мгновенно получить '+fmt(level*250)}};if(!rewards[type])return;if(type==='cash'){const n=level*250;s.money+=n;s.earned+=n;}else{s.perks[type]=(s.perks[type]||0)+1;}s.milestoneClaims.push(level);s.pendingMilestone=0;$('levelRewardShade').style.display='none';save();render();notify('Открыто улучшение: '+rewards[type].title)}
-function showMilestoneReward(){if(!s.pendingMilestone||$('levelRewardShade').style.display==='flex')return;const level=s.pendingMilestone;$('levelRewardTitle').textContent='🎉 Уровень '+level+' достигнут!';$('levelRewardText').textContent='Выбери одно постоянное улучшение. Следующий выбор откроется на '+(level+5)+' уровне.';$('levelRewardChoices').innerHTML=[['order','💰 Рост выручки','+10% к доходу с каждого заказа'],['income','🏦 Пассивный доход','+10% к доходу в минуту'],['xp','⭐ Быстрое развитие','+15% к получаемому опыту'],['cash','💵 Денежный резерв','Получить '+fmt(level*250)+' прямо сейчас']].map(x=>`<button class="event-choice" onclick="chooseMilestoneReward('${x[0]}')"><b>${x[1]}</b><br><small>${x[2]}</small></button>`).join('');$('levelRewardShade').style.display='flex'}
+function chooseMilestoneReward(type){const level=Number(s.pendingMilestone);if(!level||s.milestoneClaims.includes(level))return;const rewards={order:{title:'💰 Рост выручки',desc:'+10% к доходу с каждого заказа'},income:{title:'🏦 Пассивный доход',desc:'+10% к пассивному доходу в минуту'},xp:{title:'⭐ Быстрое развитие',desc:'+15% к получаемому опыту'},cash:{title:'💵 Денежный резерв',desc:'Мгновенно получить '+fmt(level*250)}};if(!rewards[type])return;if(type==='cash'){const n=level*250;s.money+=n;s.earned+=n;}else{s.perks[type]=(s.perks[type]||0)+1;}s.milestoneClaims.push(level);s.pendingMilestone=0;$('levelRewardShade').style.display='none';save();render();notify('Открыто улучшение: '+rewards[type].title)}
+function showMilestoneReward(){if(!s.pendingMilestone||$('levelRewardShade').style.display==='flex')return;const level=s.pendingMilestone;$('levelRewardTitle').textContent='🎉 Уровень '+level+' достигнут!';$('levelRewardText').textContent='Выбери одно постоянное улучшение. Следующий выбор откроется на '+(level+5)+' уровне.';$('levelRewardChoices').innerHTML=[['order','💰 Рост выручки','+10% к доходу с каждого заказа'],['income','🏦 Пассивный доход','+10% к пассивному доходу в минуту'],['xp','⭐ Быстрое развитие','+15% к получаемому опыту'],['cash','💵 Денежный резерв','Получить '+fmt(level*250)+' прямо сейчас']].map(x=>`<button class="event-choice" onclick="chooseMilestoneReward('${x[0]}')"><b>${x[1]}</b><br><small>${x[2]}</small></button>`).join('');$('levelRewardShade').style.display='flex'}
 
 function localDayKey(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return y+'-'+m+'-'+d}
 function dayGap(previous,current){if(!previous)return Infinity;const a=previous.split('-').map(Number),b=current.split('-').map(Number);return Math.round((Date.UTC(b[0],b[1]-1,b[2])-Date.UTC(a[0],a[1]-1,a[2]))/86400000)}
