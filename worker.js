@@ -1,8 +1,9 @@
 const PRODUCTS = {
-  starter: { stars: 25, credits: 1000, vip: 0 },
-  pro: { stars: 100, credits: 5000, vip: 0 },
-  empire: { stars: 250, credits: 15000, vip: 0 },
-  vip: { stars: 500, credits: 0, vip: 1 }
+  starter: { stars: 25, credits: 3000, vip: 0 },
+  pro: { stars: 100, credits: 15000, vip: 0 },
+  empire: { stars: 250, credits: 50000, vip: 0 },
+  vip: { stars: 350, credits: 0, vip: 1 },
+  autoclicker: { stars: 500, credits: 0, vip: 0 }
 };
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...headers } });
 const cors = (origin) => ({ "access-control-allow-origin": origin, "access-control-allow-methods": "POST, GET, OPTIONS", "access-control-allow-headers": "content-type, authorization", "vary": "Origin" });
@@ -48,7 +49,9 @@ export default {
     await telegram(env, "setWebhook", { url: new URL("/telegram/webhook", request.url).toString(), secret_token: env.WEBHOOK_SECRET, allowed_updates: ["pre_checkout_query", "message"] });
     const orderId = crypto.randomUUID();
     const payload = JSON.stringify({ order_id: orderId, product: body.product });
-    const invoice = await telegram(env, "createInvoiceLink", { title: body.product === "vip" ? "VIP навсегда" : "Развитие ресторана", description: body.product === "vip" ? "Постоянный бонус +25% к игровому доходу" : product.credits.toLocaleString("ru-RU") + " игровых рублей", payload, provider_token: "", currency: "XTR", prices: [{ label: body.product, amount: product.stars }] });
+    const titles = { starter: "Стартовый капитал", pro: "Профессиональный капитал", empire: "Капитал империи", vip: "VIP навсегда", autoclicker: "Денежный автокликер" };
+    const descriptions = { starter: "3 000 игровых рублей", pro: "15 000 игровых рублей", empire: "50 000 игровых рублей", vip: "Постоянный бонус +50% к игровому доходу", autoclicker: "Постоянный автокликер: заказ каждые 3 секунды, пока игра открыта" };
+    const invoice = await telegram(env, "createInvoiceLink", { title: titles[body.product], description: descriptions[body.product], payload, provider_token: "", currency: "XTR", prices: [{ label: titles[body.product], amount: product.stars }] });
     await env.DB.prepare("INSERT INTO payments (order_id, telegram_id, product, stars, credits, is_vip, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)")
       .bind(orderId, String(user.id), body.product, product.stars, product.credits, product.vip, Date.now()).run();
     return json({ invoice, order_id: orderId }, 200, headers);
@@ -58,7 +61,8 @@ export default {
     const user = await validateInitData(auth.startsWith("tma ") ? auth.slice(4) : "", env.BOT_TOKEN);
     if (!user) return json({ error: "Проверка Telegram не пройдена" }, 401, headers);
     const wallet = await env.DB.prepare("SELECT credits, is_vip FROM wallets WHERE telegram_id = ?").bind(String(user.id)).first();
-    return json({ ok: true, balance: wallet?.credits || 0, vip: !!wallet?.is_vip }, 200, headers);
+    const auto = await env.DB.prepare("SELECT 1 AS owned FROM payments WHERE telegram_id = ? AND product = 'autoclicker' AND status = 'paid' AND credited = 1 LIMIT 1").bind(String(user.id)).first();
+    return json({ ok: true, balance: wallet?.credits || 0, vip: !!wallet?.is_vip, autoClicker: !!auto }, 200, headers);
    }
    if (url.pathname === "/api/leaderboard" && request.method === "POST") {
     const auth = request.headers.get("Authorization") || "";
@@ -123,7 +127,8 @@ export default {
     const row = await env.DB.prepare("SELECT order_id, status FROM payments WHERE order_id = ? AND telegram_id = ?").bind(order_id, String(user.id)).first();
     if (!row || row.status !== "paid") return json({ error: "Платёж ещё не подтверждён. Подожди несколько секунд и нажми «Проверить оплату»." }, 409, headers);
     const wallet = await env.DB.prepare("SELECT credits, is_vip FROM wallets WHERE telegram_id = ?").bind(String(user.id)).first();
-    return json({ ok: true, balance: wallet?.credits || 0, vip: !!wallet?.is_vip }, 200, headers);
+    const auto = await env.DB.prepare("SELECT 1 AS owned FROM payments WHERE telegram_id = ? AND product = 'autoclicker' AND status = 'paid' AND credited = 1 LIMIT 1").bind(String(user.id)).first();
+    return json({ ok: true, balance: wallet?.credits || 0, vip: !!wallet?.is_vip, autoClicker: !!auto }, 200, headers);
    }
    if (url.pathname === "/telegram/webhook" && request.method === "POST") {
     if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) return json({ error: "Forbidden" }, 403);
