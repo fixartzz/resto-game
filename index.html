@@ -184,6 +184,7 @@ Object.keys(base.up).forEach(k=>{let v=Number(s.up[k]);s.up[k]=Number.isFinite(v
 s.level=Math.max(1,Math.floor(s.level));s.orders=Math.floor(s.orders);s.business=Math.min(businesses.length-1,Math.floor(s.business));s.lastDaily=typeof s.lastDaily==='string'?s.lastDaily:0;
 }
 }catch(e){s=defaults()}
+if(!s.pendingMilestone){for(let m=5;m<=s.level;m+=5){if(!s.milestoneClaims.includes(m)){s.pendingMilestone=m;break}}}
 let elapsed=Math.max(0,Date.now()-(Number.isFinite(s.last)?s.last:Date.now())),minutes=Math.min(elapsed/60000,10080),gain=Math.floor(minutes*incomeRate());
 s.bank+=gain;s.last=Date.now();
 if(gain>0){$('offline').style.display='block';$('offline').textContent='⏳ Пока тебя не было, ресторан заработал '+fmt(gain)+'!'}
