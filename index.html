@@ -86,7 +86,7 @@ footer{text-align:center;color:#6e786f;font-size:11px;margin-top:18px}
 </div>
 <div class="panel"><b>❤️ Спасибо за поддержку!</b><p class="muted">Все покупки добровольные. Игровые покупки не дают преимуществ вне игры.</p></div>
 </section>
-<div id="eventShade" class="event-shade"><div class="event-card"><div style="font-size:38px">🎲</div><h2 id="eventTitle">Случайное событие</h2><p id="eventText"></p><b class="gold">Выбери действие, чтобы продолжить заказ:</b><div id="eventChoices"></div></div></div>
+<div id="eventShade" class="event-shade"><div class="event-card"><div style="font-size:38px">🎲</div><h2 id="eventTitle">Случайное событие</h2><p id="eventText"></p><b class="gold" id="eventPrompt">Выбери действие, чтобы продолжить заказ:</b><div id="eventChoices"></div><div id="eventResult" style="display:none;margin-top:14px;padding:12px;background:#242c26;border-radius:12px;line-height:1.55"></div></div></div>
 <footer>СМЕНА: LEGACY • Версия 2.1</footer>
 <script>
 const $=id=>document.getElementById(id);
@@ -144,7 +144,8 @@ const randomEvents=[
 ];
 let activeEvent=null;
 function openRandomEvent(){activeEvent=randomEvents[Math.floor(Math.random()*randomEvents.length)];$('eventTitle').textContent=activeEvent.icon+' '+activeEvent.title;$('eventText').textContent=activeEvent.text;$('eventChoices').innerHTML=activeEvent.choices.map((x,i)=>`<button class="event-choice" onclick="resolveRandomEvent(${i})">${x.label}</button>`).join('');$('eventShade').style.display='flex';}
-function resolveRandomEvent(index){if(!activeEvent)return;const choice=activeEvent.choices[index];if(!choice)return;const success=Math.random()<choice.chance;if(success){s.money+=choice.bonus;s.earned+=choice.bonus;s.rep+=3;notify('🎉 '+choice.good+' Бонус: '+fmt(choice.bonus));}else{const loss=Math.min(s.money,choice.penalty);s.money-=loss;s.spent+=loss;s.rep=Math.max(0,s.rep-2);notify('⚠️ '+choice.bad+' Штраф: '+fmt(loss));}s.xp+=8;activeEvent=null;$('eventShade').style.display='none';check();completeOrder();}
+function closeEventResult(){$('eventShade').style.display='none';$('eventChoices').style.display='block';$('eventResult').style.display='none';$('eventPrompt').textContent='Выбери действие, чтобы продолжить заказ:';completeOrder();}
+function resolveRandomEvent(index){if(!activeEvent)return;const choice=activeEvent.choices[index];if(!choice)return;const success=Math.random()<choice.chance;let moneyChange=0,repChange=0; if(success){moneyChange=choice.bonus;s.money+=moneyChange;s.earned+=moneyChange;repChange=3;s.rep+=repChange;}else{moneyChange=-Math.min(s.money,choice.penalty);s.money+=moneyChange;s.spent+=Math.abs(moneyChange);repChange=-2;s.rep=Math.max(0,s.rep-2);}s.xp+=8;check();render();$('eventPrompt').textContent=success?'🎉 Удачный исход!':'⚠️ Неудача!';$('eventChoices').style.display='none';$('eventResult').style.display='block';$('eventResult').innerHTML='<b>'+(success?choice.good:choice.bad)+'</b><br><br><b>Что изменилось:</b><br>💰 Деньги: '+(moneyChange>=0?'+':'')+fmt(moneyChange)+'<br>⭐ Репутация: '+(repChange>=0?'+':'')+repChange+'<br>✨ Опыт: +8';$('eventResult').innerHTML+='<button class="wide" onclick="closeEventResult()">Продолжить заказ</button>';notify(success?'Событие завершилось удачно!':'Событие закончилось неудачей.');activeEvent=null;}
 
 function collect(){let n=s.bank;s.money+=n;s.earned+=n;s.bank=0;notify(n?'Получено '+fmt(n):'Пока накоплений нет.');render()}
 function price(u){return Math.floor(u.base*Math.pow(1.65,s.up[u.id]))}
