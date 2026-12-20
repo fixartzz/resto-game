@@ -640,17 +640,17 @@ window.resolveRandomEvent=function(index){
 }
 function collect(){let n=Math.floor(s.bank);if(n>0){s.money+=n;s.earned+=n;s.bank=0;render();notify('🏦 Пассивный доход собран: +'+fmt(n)+' · на счету '+fmt(s.money));}else notify('🏦 Пока нечего собирать. Пассивный доход: '+fmt(incomeRate())+'/мин.');}
 function maxUpgradeLevel(){return (s.business+1)*5}
-function price(u){return Math.floor(u.base*3*Math.pow(1.85,s.up[u.id]))}
+function price(u){return s.isOwner?0:Math.floor(u.base*3*Math.pow(1.85,s.up[u.id]))}
 function buy(id){
 let u=upgrades.find(x=>x.id===id);if(!u)return;
 if(s.up[id]>=maxUpgradeLevel()){notify('🔒 Достигнут лимит '+maxUpgradeLevel()+' уровня. Сначала улучши ресторан!');return}
-let p=price(u);if(s.money<p)return;
-const beforeIncome=incomeRate(),beforeOrder=orderValue(),experience=xpGain(10);s.money-=p;s.spent+=p;s.up[id]++;s.xp+=experience;check();render();gameFX('upgrades','🛠️ Улучшение куплено','reward');notify('🛠️ Куплено: '+u.name+' · потрачено −'+fmt(p)+' · уровень улучшения '+s.up[id]+' · заказ '+fmt(beforeOrder)+' → '+fmt(orderValue())+' · доход/мин '+fmt(beforeIncome)+' → '+fmt(incomeRate())+' · опыт +'+experience)
+let p=price(u);if(!s.isOwner&&s.money<p)return;
+const beforeIncome=incomeRate(),beforeOrder=orderValue(),experience=xpGain(10);if(!s.isOwner){s.money-=p;s.spent+=p;}s.up[id]++;s.xp+=experience;check();render();gameFX('upgrades','🛠️ Улучшение куплено','reward');notify('🛠️ Куплено: '+u.name+' · потрачено −'+fmt(p)+' · уровень улучшения '+s.up[id]+' · заказ '+fmt(beforeOrder)+' → '+fmt(orderValue())+' · доход/мин '+fmt(beforeIncome)+' → '+fmt(incomeRate())+' · опыт +'+experience)
 }
 function buyBusiness(){
 let next=s.business+1;if(next>=businesses.length)return;
-let b=businesses[next];if(s.money<b.cost)return;
-const oldIncome=incomeRate(),experience=xpGain(40);s.money-=b.cost;s.spent+=b.cost;s.business++;s.rep+=12;s.xp+=experience;check();render();gameFX('business','🏢 Новый ресторан!','reward');celebration();notify('🏢 Новый бизнес: '+b.name+' · потрачено −'+fmt(b.cost)+' · доход/мин '+fmt(oldIncome)+' → '+fmt(incomeRate())+' · репутация +12 · опыт +'+experience)
+let b=businesses[next];if(!s.isOwner&&s.money<b.cost)return;
+const oldIncome=incomeRate(),experience=xpGain(40);if(!s.isOwner){s.money-=b.cost;s.spent+=b.cost;}s.business++;s.rep+=12;s.xp+=experience;check();render();gameFX('business','🏢 Новый ресторан!','reward');celebration();notify('🏢 Новый бизнес: '+b.name+' · потрачено −'+fmt(b.cost)+' · доход/мин '+fmt(oldIncome)+' → '+fmt(incomeRate())+' · репутация +12 · опыт +'+experience)
 }
 
 function check(){
@@ -727,8 +727,8 @@ if($('homeAutoStatus')){$('homeAutoStatus').textContent=!s.autoClicker?(s.isOwne
 $('checkpayment').style.display=localStorage.getItem('smena_pending_order')?'block':'none';
 $('vipbuy').disabled=!!s.vip;$('vipbuy').textContent=s.vip?'Куплено':'Купить';if($('autobuy')){$('autobuy').disabled=!!s.autoClicker;$('autobuy').textContent=s.autoClicker?(s.isOwner?'Доступ владельца':'Куплено'):(s.isOwner?'Бесплатно':'Купить');$('autotoggle').disabled=!s.autoClicker;$('autotoggle').textContent=s.autoClickerEnabled?'Выключить':'Включить';$('autostatus').textContent=s.autoClicker?(s.autoClickerEnabled?'Автокликер работает: заказ каждые 3 секунды.':(s.isOwner?'Бесплатный доступ владельца.':'Автокликер куплен, но выключен.')):'Сначала приобрети автокликер.'}
 const upgradeCap=maxUpgradeLevel();
-$('upgrades').innerHTML=`<div class="notice" style="margin-bottom:10px">🏢 Уровень ресторана: ${s.business+1} · Максимальная прокачка характеристик: <b>${upgradeCap} уровень</b>. ${s.business<businesses.length-1?'Достигнув лимита, улучши ресторан, чтобы открыть следующие 5 уровней.':'Открыт максимальный уровень ресторана и прокачки.'}</div>`+upgrades.map(u=>{const locked=s.up[u.id]>=upgradeCap;const cost=price(u);return `<div class="item"><div style="min-width:0"><b>${u.name}</b><p>${u.desc}<br>Уровень: <b>${s.up[u.id]} / ${upgradeCap}</b>${locked?'<br><span class="gold">🔒 Нужно улучшить ресторан</span>':''}</p></div><button onclick="buy('${u.id}')" ${locked||s.money<cost?'disabled':''}>${locked?'ЗАКРЫТО':fmt(cost)}</button></div>`}).join('');
-let b=businesses[s.business+1];$('business').innerHTML=`<p class="muted" style="font-size:12px">Текущий ресторан: <b class="gold">${businesses[s.business].name}</b><br>После улучшения лимит всех характеристик вырастет до ${Math.min(businesses.length,s.business+2)*5} уровня.</p>`+(b?`<div class="item"><div><b>🏢 ${b.name}</b><p>Откроет ещё 5 уровней для каждого улучшения.</p></div><button onclick="buyBusiness()" ${s.money<b.cost?'disabled':''}>${fmt(b.cost)}</button></div>`:'<p>🏆 Ты построил ресторанную сеть! Доступна максимальная прокачка всех характеристик.');
+$('upgrades').innerHTML=`<div class="notice" style="margin-bottom:10px">🏢 Уровень ресторана: ${s.business+1} · Максимальная прокачка характеристик: <b>${upgradeCap} уровень</b>. ${s.business<businesses.length-1?'Достигнув лимита, улучши ресторан, чтобы открыть следующие 5 уровней.':'Открыт максимальный уровень ресторана и прокачки.'}</div>`+upgrades.map(u=>{const locked=s.up[u.id]>=upgradeCap;const cost=price(u);return `<div class="item"><div style="min-width:0"><b>${u.name}</b><p>${u.desc}<br>Уровень: <b>${s.up[u.id]} / ${upgradeCap}</b>${locked?'<br><span class="gold">🔒 Нужно улучшить ресторан</span>':''}</p></div><button onclick="buy('${u.id}')" ${locked||(!s.isOwner&&s.money<cost)?'disabled':''}>${locked?'ЗАКРЫТО':(s.isOwner?'БЕСПЛАТНО':fmt(cost))}</button></div>`}).join('');
+let b=businesses[s.business+1];$('business').innerHTML=`<p class="muted" style="font-size:12px">Текущий ресторан: <b class="gold">${businesses[s.business].name}</b><br>После улучшения лимит всех характеристик вырастет до ${Math.min(businesses.length,s.business+2)*5} уровня.</p>`+(b?`<div class="item"><div><b>🏢 ${b.name}</b><p>Откроет ещё 5 уровней для каждого улучшения.</p></div><button onclick="buyBusiness()" ${!s.isOwner&&s.money<b.cost?'disabled':''}>${s.isOwner?'БЕСПЛАТНО':fmt(b.cost)}</button></div>`:'<p>🏆 Ты построил ресторанную сеть! Доступна максимальная прокачка всех характеристик.');
 const todayKey=localDayKey(),gap=dayGap(s.lastDaily,todayKey),claimedToday=s.lastDaily===todayKey,nextDay=gap===1?Math.min(7,(Number(s.dailyStreak)||0)+1):1;
 $('daily').disabled=claimedToday;
 $('daily').textContent=claimedToday?'Награда получена':'Забрать бонус · '+fmt(dailyRewardFor(nextDay));
@@ -842,6 +842,16 @@ async function loadPurchaseHistory(){
 }
 async function buyStars(product){
  const tg=window.Telegram?.WebApp;
+ if(s.isOwner){
+  if(product==='starter'){s.money+=3000;s.earned+=3000;}
+  else if(product==='pro'){s.money+=15000;s.earned+=15000;}
+  else if(product==='empire'){s.money+=50000;s.earned+=50000;}
+  else if(product==='vip'){s.vip=true;}
+  else if(product==='autoclicker'){s.autoClicker=true;s.autoClickerEnabled=true;}
+  save();render();notify('👑 Владельцу начислено бесплатно: '+(productsLabel[product]||'улучшение')+'!');
+  if($('paymentstatus'))$('paymentstatus').textContent='Бесплатный доступ владельца игры.';
+  return;
+ }
  if(!tg||!tg.initData){notify('Открой игру внутри Telegram, чтобы купить Stars.');return}
  if(!PAYMENT_API.startsWith('https://')||PAYMENT_API.includes('YOUR-WORKER')){notify('Платёжный сервер ещё не подключён.');return}
  try{
