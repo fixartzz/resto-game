@@ -23,7 +23,7 @@ button:active{transform:translateY(1px);box-shadow:0 1px 0 #805b27}
 button:disabled{opacity:.4}
 button.secondary{background:#303c32;color:#f5f1e7;border:1px solid #53614f;box-shadow:0 3px 0 #172018}
 button.wide{width:100%;margin-top:9px}
-.tabs{position:fixed;z-index:100;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:8px 9px calc(8px + env(safe-area-inset-bottom));background:#111713ed;border-top:1px solid #465044;backdrop-filter:blur(14px);margin:0}
+.tabs{position:fixed;z-index:100;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:8px 9px calc(8px + env(safe-area-inset-bottom));background:#111713ed;border-top:1px solid #465044;backdrop-filter:blur(14px);margin:0}
 .tabs button{padding:9px 2px 8px;font-size:11px;background:#263027;color:#d9dfd4;border:1px solid #39483a;box-shadow:none;border-radius:11px}
 .tabs button.active{background:linear-gradient(180deg,#f0cc7a,#c49340);color:#1d1a12;border-color:#f0cc7a}
 .screen{display:none}.screen.active{display:block}
@@ -45,6 +45,15 @@ button.wide{width:100%;margin-top:9px}
 .location small{display:block;margin-top:4px;font-size:10px}
 .location:after{content:"›";position:absolute;right:11px;top:10px;color:var(--gold);font-size:23px}
 .section-title{font-size:14px;margin:0 0 10px}
+.battle-dishes{display:grid;grid-template-columns:1fr;gap:10px}
+.dish-card{display:grid;grid-template-columns:105px 1fr;grid-template-rows:auto auto;gap:5px 11px;align-items:center;text-align:left;background:#29342b;color:#f5f1e8;border:1px solid #465447;box-shadow:none;padding:8px}
+.dish-card.selected{border:2px solid var(--gold);background:#354332}
+.dish-card b{align-self:end}.dish-card small{align-self:start;color:#b8c2b5}
+.dish-photo{grid-row:1/3;width:105px;height:76px;border-radius:8px;background-size:cover;background-position:center}
+.dumplings{background-image:url('https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=400&q=80')}
+.steak{background-image:url('https://images.unsplash.com/photo-1600891964599-f61ba0e24092?auto=format&fit=crop&w=400&q=80')}
+.dessert{background-image:url('https://images.unsplash.com/photo-1551024506-0ccccd828d0?auto=format&fit=crop&w=400&q=80')}
+@media(min-width:520px){.battle-dishes{grid-template-columns:repeat(3,1fr)}.dish-card{display:flex;flex-direction:column;align-items:stretch}.dish-photo{width:100%;height:100px}}
 footer{text-align:center;color:#6e786f;font-size:10px;margin-top:16px}
 .event-shade{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:9999;display:none;align-items:center;justify-content:center;padding:18px}
 .event-card{width:100%;max-width:440px;background:#1b211d;border:1px solid #d6a94f;border-radius:18px;padding:20px;box-shadow:0 12px 50px #000}
@@ -70,6 +79,7 @@ footer{text-align:center;color:#6e786f;font-size:10px;margin-top:16px}
 <button data-tab="profile">👤 Профиль</button>
 <button data-tab="donate">💎 Донат</button>
 <button data-tab="leaderboard">🏆 Топ</button>
+<button data-tab="battle">⚔️ Баттл</button>
 </nav>
 <section id="home" class="screen active">
 <div class="panel hero">
@@ -116,6 +126,15 @@ footer{text-align:center;color:#6e786f;font-size:10px;margin-top:16px}
 <div id="leaderboardlist" style="margin-top:12px"><p class="muted">Открой рейтинг, чтобы загрузить игроков.</p></div>
 </div>
 <div class="panel"><b>⚔️ Как соревноваться</b><p class="muted" style="font-size:12px;line-height:1.6">Получай очки за развитие ресторана: уровни, репутацию, заказы и заработок. Чем успешнее твой бизнес, тем выше место в таблице.</p></div>
+</section>
+<section id="battle" class="screen">
+<div class="panel hero"><div class="emoji">👨‍🍳</div><h2>Кулинарная арена</h2><p class="muted">Готовь фирменные блюда, получай оценку и попадай в рейтинг лучших поваров.</p><div class="stats"><div class="stat">ТВОЙ РЕКОРД<b id="battleBest">—</b></div><div class="stat">МЕСТО<b id="battleRank">—</b></div><div class="stat">УЧАСТНИКИ<b id="battlePlayers">—</b></div></div></div>
+<div class="panel"><h3>🍽️ Выбери блюдо на конкурс</h3><div class="battle-dishes">
+<button class="dish-card selected" data-dish="Пельмени ручной лепки" onclick="selectDish(this)"><span class="dish-photo dumplings"></span><b>Пельмени ручной лепки</b><small>Точность · традиция · вкус</small></button>
+<button class="dish-card" data-dish="Стейк с овощами" onclick="selectDish(this)"><span class="dish-photo steak"></span><b>Стейк с овощами</b><small>Прожарка · подача · баланс</small></button>
+<button class="dish-card" data-dish="Десерт шефа" onclick="selectDish(this)"><span class="dish-photo dessert"></span><b>Десерт шефа</b><small>Техника · текстура · стиль</small></button>
+</div><p class="muted" id="dishSelected">Выбрано: Пельмени ручной лепки</p><button class="wide" id="submitDish" onclick="submitDish()">🔥 Отдать блюдо на оценку</button><p class="muted" style="font-size:11px">Оценка учитывает уровень, репутацию и случайный вердикт жюри. В рейтинг попадает лучший результат за день.</p></div>
+<div class="panel"><h3>🏆 Рейтинг поваров сегодня</h3><button class="secondary wide" onclick="loadBattle()">🔄 Обновить рейтинг</button><div id="battleList" style="margin-top:10px"><p class="muted">Загрузи рейтинг, чтобы увидеть соперников.</p></div></div>
 </section>
 <section id="donate" class="screen">
 <div class="panel"><h3>💎 Поддержать ресторан</h3><p class="muted">Покупки проходят через Telegram Stars. Это необязательно: игру можно пройти бесплатно.</p>
@@ -243,6 +262,12 @@ $('achievements').innerHTML=s.ach.length?s.ach.map(x=>'🏆 '+({first:'Перв�
 save()
 }
 const PAYMENT_API='https://resto-game-payments.r2hrybyd8t.workers.dev';
+let selectedDish='Пельмени ручной лепки';
+function selectDish(el){document.querySelectorAll('.dish-card').forEach(x=>x.classList.toggle('selected',x===el));selectedDish=el.dataset.dish;$('dishSelected').textContent='Выбрано: '+selectedDish}
+async function submitDish(){const tg=window.Telegram?.WebApp;if(!tg?.initData){$('battleList').textContent='Открой игру внутри Telegram, чтобы участвовать.';return}const btn=$('submitDish');btn.disabled=true;btn.textContent='👨‍🍳 Жюри оценивает блюдо…';try{const precision=55+Math.floor(Math.random()*46);const r=await fetch(PAYMENT_API+'/api/battle',{method:'POST',headers:{'content-type':'application/json','Authorization':'tma '+tg.initData},body:JSON.stringify({dish:selectedDish,precision,level:s.level,rep:s.rep,orders:s.orders})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось отправить блюдо');$('battleBest').textContent=d.my_score+' / 100';$('battleRank').textContent='#'+d.rank;$('battlePlayers').textContent=d.total;notify('Жюри поставило '+d.my_score+' баллов за блюдо!');renderBattle(d)}catch(e){$('battleList').textContent=e.message}finally{btn.disabled=false;btn.textContent='🔥 Отдать блюдо на оценку'}}
+async function loadBattle(){const tg=window.Telegram?.WebApp;if(!tg?.initData){$('battleList').textContent='Рейтинг доступен внутри Telegram.';return}try{const r=await fetch(PAYMENT_API+'/api/battle',{method:'POST',headers:{'content-type':'application/json','Authorization':'tma '+tg.initData},body:JSON.stringify({level:s.level,rep:s.rep,orders:s.orders})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Ошибка рейтинга');$('battleBest').textContent=d.my_score==null?'—':d.my_score+' / 100';$('battleRank').textContent=d.rank?'#'+d.rank:'—';$('battlePlayers').textContent=d.total;renderBattle(d)}catch(e){$('battleList').textContent=e.message}}
+function renderBattle(d){const medals=['🥇','🥈','🥉'];$('battleList').innerHTML=(d.players||[]).length?d.players.map((p,i)=>'<div class="item"><div><b>'+(medals[i]||('#'+(i+1)))+' '+escapeLeaderboardText(p.display_name)+'</b><p>'+escapeLeaderboardText(p.dish)+' · уровень '+Number(p.level)+'</p></div><b class="gold">'+Number(p.score)+' / 100</b></div>').join(''):'<p class="muted">Ты пока первый участник. Пригласи друзей!</p>'}
+
 const productsLabel={starter:'Стартовый набор',pro:'Профессиональный набор',empire:'Империя',vip:'VIP навсегда'};
 function applyWallet(data){
  const total=Math.max(0,Number(data.balance)||0),delta=Math.max(0,total-(Number(s.serverCredits)||0));
@@ -337,6 +362,7 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
 document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));
 document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab))
 if(b.dataset.tab==='leaderboard')loadLeaderboard();
+if(b.dataset.tab==='battle')loadBattle();
 });
 load();check();render();syncWallet();
 setInterval(()=>{s.bank+=incomeRate()/60;render()},1000);
