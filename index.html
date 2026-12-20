@@ -466,6 +466,7 @@ s.eventSeen=Array.isArray(d.eventSeen)?d.eventSeen.slice(-10000):[];
 ['money','xp','level','orders','rep','earned','spent','last','bank','day','business','serverCredits'].forEach(k=>{let v=Number(s[k]);s[k]=Number.isFinite(v)?Math.max(0,v):base[k]});
 Object.keys(base.up).forEach(k=>{let v=Number(s.up[k]);s.up[k]=Number.isFinite(v)?Math.floor(Math.max(0,v)):0});
 s.level=Math.max(1,Math.floor(s.level));s.orders=Math.floor(s.orders);s.business=Math.min(businesses.length-1,Math.floor(s.business));s.lastDaily=typeof s.lastDaily==='string'?s.lastDaily:0;
+if(s.lastDaily&&/^\d{4}-\d{2}-\d{2}$/.test(s.lastDaily)===false){const oldDate=new Date(s.lastDaily);s.lastDaily=Number.isNaN(oldDate.getTime())?0:localDayKey(oldDate);}
 s.dailyStreak=Math.max(0,Math.min(7,Math.floor(Number(s.dailyStreak)||0)));
 }
 }catch(e){s=defaults()}
