@@ -152,11 +152,12 @@ footer{text-align:center;color:#6e786f;font-size:10px;margin-top:16px}
 </div>
 <div class="panel"><b>❤️ Спасибо за поддержку!</b><p class="muted">Все покупки добровольные. Игровые покупки не дают преимуществ вне игры.</p></div>
 </section>
+<div id="levelRewardShade" class="event-shade"><div class="event-card"><div style="font-size:38px">🏆</div><h2 id="levelRewardTitle">Новая награда!</h2><p id="levelRewardText">Выбери улучшение.</p><div id="levelRewardChoices"></div></div></div>
 <div id="eventShade" class="event-shade"><div class="event-card"><div style="font-size:38px">🎲</div><h2 id="eventTitle">Случайное событие</h2><p id="eventText"></p><b class="gold" id="eventPrompt">Выбери действие, чтобы продолжить заказ:</b><div id="eventChoices"></div><div id="eventResult" style="display:none;margin-top:14px;padding:12px;background:#242c26;border-radius:12px;line-height:1.55"></div></div></div>
 <footer>СМЕНА: LEGACY • Версия 3.0</footer>
 <script>
 const $=id=>document.getElementById(id);
-const defaults=()=>({vip:false,serverCredits:0,money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[]});
+const defaults=()=>({vip:false,serverCredits:0,money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[],milestoneClaims:[],perks:{order:0,income:0,xp:0}});
 let s=defaults();
 const upgrades=[
 {id:'cook',name:'👨‍🍳 Мастерство повара',desc:'Повышает прибыль с каждого заказа.',base:100,effect:'Больше денег за заказ'},
@@ -177,7 +178,7 @@ try{
 let d=JSON.parse(localStorage.getItem('smena_legacy_v2'));
 if(d&&typeof d==='object'){
 let base=defaults();
-s={...base,...d,vip:d.vip===true,up:{...base.up,...(d.up&&typeof d.up==='object'?d.up:{})},ach:Array.isArray(d.ach)?d.ach:[]};
+s={...base,...d,vip:d.vip===true,up:{...base.up,...(d.up&&typeof d.up==='object'?d.up:{})},perks:{...base.perks,...(d.perks&&typeof d.perks==='object'?d.perks:{})},milestoneClaims:Array.isArray(d.milestoneClaims)?d.milestoneClaims:[],ach:Array.isArray(d.ach)?d.ach:[]};
 ['money','xp','level','orders','rep','earned','spent','last','bank','day','business','serverCredits'].forEach(k=>{let v=Number(s[k]);s[k]=Number.isFinite(v)?Math.max(0,v):base[k]});
 Object.keys(base.up).forEach(k=>{let v=Number(s.up[k]);s.up[k]=Number.isFinite(v)?Math.floor(Math.max(0,v)):0});
 s.level=Math.max(1,Math.floor(s.level));s.orders=Math.floor(s.orders);s.business=Math.min(businesses.length-1,Math.floor(s.business));s.lastDaily=typeof s.lastDaily==='string'?s.lastDaily:0;
@@ -188,8 +189,9 @@ s.bank+=gain;s.last=Date.now();
 if(gain>0){$('offline').style.display='block';$('offline').textContent='⏳ Пока тебя не было, ресторан заработал '+fmt(gain)+'!'}
 }
 function fmt(n){return Math.floor(n).toLocaleString('ru-RU')+' ₽'}
-function incomeRate(){return Math.floor((s.up.staff*8+s.up.kitchen*3+s.business*15)*(s.vip?1.25:1))}
-function orderValue(){return 25+s.up.cook*12+s.up.kitchen*5+s.business*10}
+function incomeRate(){return Math.floor((s.up.staff*8+s.up.kitchen*3+s.business*15)*(s.vip?1.25:1)*(1+(s.perks?.income||0)*0.1))}
+function orderValue(){return (25+s.up.cook*12+s.up.kitchen*5+s.business*10)*(1+(s.perks?.order||0)*0.1)}
+function xpGain(n){return Math.floor(n*(1+(s.perks?.xp||0)*0.15))}
 function notify(t){$('news').textContent=t}
 function makeOrder(){
 if(Math.random()<0.05){openRandomEvent();return;}
@@ -197,7 +199,7 @@ completeOrder();
 }
 function completeOrder(){
 let v=Math.floor((orderValue()+Math.floor(s.rep/10))*(s.vip?1.25:1));
-s.money+=v;s.earned+=v;s.orders++;s.rep+=1+Math.floor(s.up.ads/2);s.xp+=12;
+v=Math.floor(v*(1+(s.perks?.order||0)*0.1));s.money+=v;s.earned+=v;s.orders++;s.rep+=1+Math.floor(s.up.ads/2);s.xp+=xpGain(12);
 check();render();notify('Заказ выполнен! Получено '+fmt(v));
 }
 const randomEvents=[
@@ -211,18 +213,18 @@ const randomEvents=[
 let activeEvent=null;
 function openRandomEvent(){activeEvent=randomEvents[Math.floor(Math.random()*randomEvents.length)];$('eventTitle').textContent=activeEvent.icon+' '+activeEvent.title;$('eventText').textContent=activeEvent.text;$('eventChoices').innerHTML=activeEvent.choices.map((x,i)=>`<button class="event-choice" onclick="resolveRandomEvent(${i})">${x.label}</button>`).join('');$('eventShade').style.display='flex';}
 function closeEventResult(){$('eventShade').style.display='none';$('eventChoices').style.display='block';$('eventResult').style.display='none';$('eventPrompt').textContent='Выбери действие, чтобы продолжить заказ:';completeOrder();}
-function resolveRandomEvent(index){if(!activeEvent)return;const choice=activeEvent.choices[index];if(!choice)return;const success=Math.random()<choice.chance;let moneyChange=0,repChange=0; if(success){moneyChange=choice.bonus;s.money+=moneyChange;s.earned+=moneyChange;repChange=3;s.rep+=repChange;}else{moneyChange=-Math.min(s.money,choice.penalty);s.money+=moneyChange;s.spent+=Math.abs(moneyChange);repChange=-2;s.rep=Math.max(0,s.rep-2);}s.xp+=8;check();render();$('eventPrompt').textContent=success?'🎉 Удачный исход!':'⚠️ Неудача!';$('eventChoices').style.display='none';$('eventResult').style.display='block';$('eventResult').innerHTML='<b>'+(success?choice.good:choice.bad)+'</b><br><br><b>Что изменилось:</b><br>💰 Деньги: '+(moneyChange>=0?'+':'')+fmt(moneyChange)+'<br>⭐ Репутация: '+(repChange>=0?'+':'')+repChange+'<br>✨ Опыт: +8';$('eventResult').innerHTML+='<button class="wide" onclick="closeEventResult()">Продолжить заказ</button>';notify(success?'Событие завершилось удачно!':'Событие закончилось неудачей.');activeEvent=null;}
+function resolveRandomEvent(index){if(!activeEvent)return;const choice=activeEvent.choices[index];if(!choice)return;const success=Math.random()<choice.chance;let moneyChange=0,repChange=0; if(success){moneyChange=choice.bonus;s.money+=moneyChange;s.earned+=moneyChange;repChange=3;s.rep+=repChange;}else{moneyChange=-Math.min(s.money,choice.penalty);s.money+=moneyChange;s.spent+=Math.abs(moneyChange);repChange=-2;s.rep=Math.max(0,s.rep-2);}s.xp+=xpGain(8);check();render();$('eventPrompt').textContent=success?'🎉 Удачный исход!':'⚠️ Неудача!';$('eventChoices').style.display='none';$('eventResult').style.display='block';$('eventResult').innerHTML='<b>'+(success?choice.good:choice.bad)+'</b><br><br><b>Что изменилось:</b><br>💰 Деньги: '+(moneyChange>=0?'+':'')+fmt(moneyChange)+'<br>⭐ Репутация: '+(repChange>=0?'+':'')+repChange+'<br>✨ Опыт: +8';$('eventResult').innerHTML+='<button class="wide" onclick="closeEventResult()">Продолжить заказ</button>';notify(success?'Событие завершилось удачно!':'Событие закончилось неудачей.');activeEvent=null;}
 
 function collect(){let n=s.bank;s.money+=n;s.earned+=n;s.bank=0;notify(n?'Получено '+fmt(n):'Пока накоплений нет.');render()}
 function price(u){return Math.floor(u.base*Math.pow(1.65,s.up[u.id]))}
 function buy(id){
 let u=upgrades.find(x=>x.id===id),p=price(u);if(s.money<p)return;
-s.money-=p;s.spent+=p;s.up[id]++;s.xp+=15;check();render();notify('Улучшение приобретено: '+u.name)
+s.money-=p;s.spent+=p;s.up[id]++;s.xp+=xpGain(15);check();render();notify('Улучшение приобретено: '+u.name)
 }
 function buyBusiness(){
 let next=s.business+1;if(next>=businesses.length)return;
 let b=businesses[next];if(s.money<b.cost)return;
-s.money-=b.cost;s.spent+=b.cost;s.business++;s.rep+=20;s.xp+=80;check();render();notify('Поздравляем! Теперь у тебя '+b.name+'!')
+s.money-=b.cost;s.spent+=b.cost;s.business++;s.rep+=20;s.xp+=xpGain(80);check();render();notify('Поздравляем! Теперь у тебя '+b.name+'!')
 }
 
 function check(){
@@ -231,6 +233,7 @@ s.xp-=s.level*100;
 s.level++;
 s.money+=s.level*100;
 let bonus=s.level*100;s.money+=bonus;s.earned+=bonus;notify('Новый уровень! Бонус '+fmt(bonus));
+if(s.level%5===0&&!s.milestoneClaims.includes(s.level)){s.pendingMilestone=s.level;}
 }
 let a=[
 ['first',s.orders>=1,'Первый заказ'],
@@ -242,6 +245,9 @@ a.forEach(x=>{
 if(x[1]&&!s.ach.includes(x[0]))s.ach.push(x[0]);
 });
 }
+
+function chooseMilestoneReward(type){const level=Number(s.pendingMilestone);if(!level||s.milestoneClaims.includes(level))return;const rewards={order:{title:'💰 Рост выручки',desc:'+10% к доходу с каждого заказа'},income:{title:'🏦 Пассивный доход',desc:'+10% к доходу ресторана в минуту'},xp:{title:'⭐ Быстрое развитие',desc:'+15% к получаемому опыту'},cash:{title:'💵 Денежный резерв',desc:'Мгновенно получить '+fmt(level*500)}};if(!rewards[type])return;if(type==='cash'){const n=level*500;s.money+=n;s.earned+=n;}else{s.perks[type]=(s.perks[type]||0)+1;}s.milestoneClaims.push(level);s.pendingMilestone=0;$('levelRewardShade').style.display='none';save();render();notify('Открыто улучшение: '+rewards[type].title)}
+function showMilestoneReward(){if(!s.pendingMilestone||$('levelRewardShade').style.display==='flex')return;const level=s.pendingMilestone;$('levelRewardTitle').textContent='🎉 Уровень '+level+' достигнут!';$('levelRewardText').textContent='Выбери одно постоянное улучшение. Следующий выбор откроется на '+(level+5)+' уровне.';$('levelRewardChoices').innerHTML=[['order','💰 Рост выручки','+10% к доходу с каждого заказа'],['income','🏦 Пассивный доход','+10% к доходу в минуту'],['xp','⭐ Быстрое развитие','+15% к получаемому опыту'],['cash','💵 Денежный резерв','Получить '+fmt(level*500)+' прямо сейчас']].map(x=>`<button class="event-choice" onclick="chooseMilestoneReward('${x[0]}')"><b>${x[1]}</b><br><small>${x[2]}</small></button>`).join('');$('levelRewardShade').style.display='flex'}
 
 function daily(){
 let today=new Date().toDateString();if(s.lastDaily===today)return;
@@ -259,7 +265,7 @@ let b=businesses[s.business+1];$('business').innerHTML=b?`<div class="item"><div
 $('daily').disabled=s.lastDaily===new Date().toDateString();$('daily').textContent=$('daily').disabled?'Награда получена':'Получить награду';
 $('profiledata').innerHTML=`Уровень: ${s.level}<br>Всего заказов: ${s.orders}<br>Заработано: ${fmt(s.earned)}<br>Потрачено: ${fmt(s.spent)}<br>Репутация: ${s.rep}<br>Улучшений: ${Object.values(s.up).reduce((a,b)=>a+b,0)}`;
 $('achievements').innerHTML=s.ach.length?s.ach.map(x=>'🏆 '+({first:'Первый заказ',hundred:'100 заказов',rich:'Первые 10 000 ₽',boss:'Владелец десятого уровня'}[x])).join('<br>'):'Пока нет достижений.';
-save()
+save();showMilestoneReward()
 }
 const PAYMENT_API='https://resto-game-payments.r2hrybyd8t.workers.dev';
 let selectedDish='Пельмени ручной лепки';
