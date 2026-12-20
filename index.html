@@ -383,7 +383,7 @@ html,body{overscroll-behavior:none}
  <div id="senatorMessage" class="senator-message">Приветствую, владелец. Я изучу показатели твоего ресторана и подскажу следующий выгодный шаг.</div>
  <div class="senator-metrics" id="senatorMetrics"></div>
  <button class="wide senator-button" onclick="senatorTalk()">🧠 Получить совет</button>
- <button class="secondary wide" onclick="senatorTask()">🎯 Получить персональное задание</button>
+ <button class="secondary wide" onclick="document.getElementById('personalTasksPanel').scrollIntoView({behavior:'smooth'})">🎯 Мои персональные задания</button>
 </div>
 <div class="panel" id="personalTasksPanel"><h3>🎯 Персональные задания · 20 в день</h3><p class="muted" id="taskSummary" style="font-size:12px;margin:0 0 10px">Выполняй задания управляющего и получай награды.</p><div id="personalTasks"></div></div>
 <div class="panel"><b>🎁 Ежедневная награда · 7 дней</b><p class="muted" id="dailyInfo">Заходи каждый день подряд: награда растёт до седьмого дня. Пропустишь день — серия начнётся заново.</p><div class="progress" style="margin:10px 0"><div id="dailyProgress"></div></div><button class="wide" id="daily" onclick="daily()">Получить награду</button></div>
