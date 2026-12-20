@@ -60,6 +60,25 @@ export default {
     const wallet = await env.DB.prepare("SELECT credits, is_vip FROM wallets WHERE telegram_id = ?").bind(String(user.id)).first();
     return json({ ok: true, balance: wallet?.credits || 0, vip: !!wallet?.is_vip }, 200, headers);
    }
+   if (url.pathname === "/api/leaderboard" && request.method === "POST") {
+    const auth = request.headers.get("Authorization") || "";
+    const user = await validateInitData(auth.startsWith("tma ") ? auth.slice(4) : "", env.BOT_TOKEN);
+    if (!user) return json({ error: "Открой игру через Telegram" }, 401, headers);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS leaderboard (telegram_id TEXT PRIMARY KEY, display_name TEXT NOT NULL, username TEXT, level INTEGER NOT NULL DEFAULT 1, reputation INTEGER NOT NULL DEFAULT 0, orders INTEGER NOT NULL DEFAULT 0, earned INTEGER NOT NULL DEFAULT 0, score INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)").run();
+    const body = await request.json();
+    const level = Math.max(1, Math.min(100000, Math.floor(Number(body.level) || 1)));
+    const reputation = Math.max(0, Math.min(100000000, Math.floor(Number(body.rep) || 0)));
+    const orders = Math.max(0, Math.min(100000000, Math.floor(Number(body.orders) || 0)));
+    const earned = Math.max(0, Math.min(1000000000000, Math.floor(Number(body.earned) || 0)));
+    const score = Math.min(2000000000, level * 10000 + reputation * 100 + orders * 10 + Math.floor(earned / 100));
+    const displayName = [user.first_name, user.last_name].filter(Boolean).join(" ").trim().slice(0, 80) || (user.username ? "@" + user.username : "Игрок");
+    const username = (user.username || "").slice(0, 64);
+    await env.DB.prepare("INSERT INTO leaderboard (telegram_id, display_name, username, level, reputation, orders, earned, score, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(telegram_id) DO UPDATE SET display_name=excluded.display_name, username=excluded.username, level=excluded.level, reputation=excluded.reputation, orders=excluded.orders, earned=excluded.earned, score=excluded.score, updated_at=excluded.updated_at")
+      .bind(String(user.id), displayName, username, level, reputation, orders, earned, score, Date.now()).run();
+    const top = await env.DB.prepare("SELECT display_name, username, level, reputation, orders, score FROM leaderboard ORDER BY score DESC, updated_at ASC LIMIT 50").all();
+    const rank = await env.DB.prepare("SELECT COUNT(*) + 1 AS position FROM leaderboard WHERE score > ?").bind(score).first();
+    return json({ ok: true, score, rank: Number(rank?.position || 1), total: Number((await env.DB.prepare("SELECT COUNT(*) AS total FROM leaderboard").first())?.total || 0), players: top.results || [] }, 200, headers);
+   }
    if (url.pathname === "/api/history" && request.method === "POST") {
     const auth = request.headers.get("Authorization") || "";
     const user = await validateInitData(auth.startsWith("tma ") ? auth.slice(4) : "", env.BOT_TOKEN);
