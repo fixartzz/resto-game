@@ -79,6 +79,28 @@ export default {
     const rank = await env.DB.prepare("SELECT COUNT(*) + 1 AS position FROM leaderboard WHERE score > ?").bind(score).first();
     return json({ ok: true, score, rank: Number(rank?.position || 1), total: Number((await env.DB.prepare("SELECT COUNT(*) AS total FROM leaderboard").first())?.total || 0), players: top.results || [] }, 200, headers);
    }
+   if (url.pathname === "/api/battle" && request.method === "POST") {
+    const auth = request.headers.get("Authorization") || "";
+    const user = await validateInitData(auth.startsWith("tma ") ? auth.slice(4) : "", env.BOT_TOKEN);
+    if (!user) return json({ error: "Открой игру через Telegram" }, 401, headers);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS chef_battles (telegram_id TEXT NOT NULL, battle_day TEXT NOT NULL, display_name TEXT NOT NULL, dish TEXT NOT NULL, score INTEGER NOT NULL, level INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (telegram_id, battle_day))").run();
+    const body = await request.json();
+    const dishes = ["Пельмени ручной лепки", "Стейк с овощами", "Десерт шефа"];
+    const dish = dishes.includes(body.dish) ? body.dish : dishes[0];
+    const precision = Math.max(55, Math.min(100, Math.floor(Number(body.precision) || 55)));
+    const level = Math.max(1, Math.min(100000, Math.floor(Number(body.level) || 1)));
+    const reputation = Math.max(0, Math.min(1000000, Math.floor(Number(body.rep) || 0)));
+    const score = Math.min(100, Math.max(1, Math.round(precision * 0.72 + Math.min(level, 30) * 0.55 + Math.min(reputation, 100) * 0.12)));
+    const displayName = [user.first_name, user.last_name].filter(Boolean).join(" ").trim().slice(0, 80) || (user.username ? "@" + user.username : "Игрок");
+    const day = new Date().toISOString().slice(0, 10);
+    await env.DB.prepare("INSERT INTO chef_battles (telegram_id, battle_day, display_name, dish, score, level, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(telegram_id, battle_day) DO UPDATE SET display_name=excluded.display_name, dish=excluded.dish, score=MAX(chef_battles.score, excluded.score), level=excluded.level, updated_at=excluded.updated_at")
+      .bind(String(user.id), day, displayName, dish, score, level, Date.now()).run();
+    const top = await env.DB.prepare("SELECT display_name, dish, score, level FROM chef_battles WHERE battle_day = ? ORDER BY score DESC, updated_at ASC LIMIT 50").bind(day).all();
+    const mine = await env.DB.prepare("SELECT score FROM chef_battles WHERE telegram_id = ? AND battle_day = ?").bind(String(user.id), day).first();
+    const rank = await env.DB.prepare("SELECT COUNT(*) + 1 AS position FROM chef_battles WHERE battle_day = ? AND score > ?").bind(day, Number(mine?.score || score)).first();
+    const total = await env.DB.prepare("SELECT COUNT(*) AS total FROM chef_battles WHERE battle_day = ?").bind(day).first();
+    return json({ ok: true, my_score: Number(mine?.score || score), rank: Number(rank?.position || 1), total: Number(total?.total || 0), players: top.results || [] }, 200, headers);
+   }
    if (url.pathname === "/api/history" && request.method === "POST") {
     const auth = request.headers.get("Authorization") || "";
     const user = await validateInitData(auth.startsWith("tma ") ? auth.slice(4) : "", env.BOT_TOKEN);
