@@ -543,7 +543,7 @@ async function loadReferrals(){
   $('refCount').textContent=Number(d.invited||0);
   $('refEarned').textContent=Number(d.earned||0).toLocaleString('ru-RU')+' ₽';
   status.textContent='Твоя ссылка: '+link+' · Бонус за друга: '+REFERRAL_REWARD.toLocaleString('ru-RU')+' ₽ каждому.';
-  if(Number(d.rewarded||0)>0)notify('🎁 Бонус за приглашение: +'+Number(d.rewarded).toLocaleString('ru-RU')+' ₽');
+  if(Number(d.rewarded||0)>0){notify('🎁 Бонус за приглашение: +'+Number(d.rewarded).toLocaleString('ru-RU')+' ₽');await syncWallet();}
  }catch(e){
   status.textContent='Приглашения пока недоступны: '+e.message;
  }
