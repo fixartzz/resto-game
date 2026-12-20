@@ -8,23 +8,48 @@
 <title>СМЕНА: LEGACY</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101311;color:#f4f1e9;font-family:Arial,sans-serif;padding:14px;padding-bottom:25px}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
-h1{font-size:22px;margin:0;letter-spacing:1px}small,.muted{color:#92998f}
-.gold{color:#e9bd62}.panel{background:#1b211d;border:1px solid #303a31;border-radius:15px;padding:14px;margin-bottom:12px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#242c26;border-radius:10px;padding:10px;text-align:center}.stat b{display:block;font-size:17px;margin-top:5px}
-button{border:0;border-radius:10px;background:#d6a94f;color:#171810;padding:12px;font-weight:bold;font-size:14px;cursor:pointer}
-button:disabled{opacity:.4}button.secondary{background:#303a32;color:#fff}button.wide{width:100%;margin-top:9px}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}.tabs button{padding:11px 3px;font-size:12px;background:#252d27;color:#ddd}.tabs button.active{background:#d6a94f;color:#171810}
+*{box-sizing:border-box}
+:root{--bg:#101311;--panel:#1b211d;--panel2:#242d26;--line:#39443a;--gold:#e8bd68;--muted:#a0aa9f}
+body{margin:0;background:radial-gradient(ellipse at 50% -15%,#344235 0,#171e19 43%,#0d110e 100%);color:#f4f1e9;font-family:Arial,sans-serif;padding:13px 13px 92px}
+header{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px;padding:8px 2px}
+h1{font-size:19px;margin:0;letter-spacing:1px}small,.muted{color:var(--muted)}
+.gold{color:var(--gold)}
+.panel{background:linear-gradient(145deg,#222b24,#171d19);border:1px solid var(--line);border-radius:15px;padding:13px;margin-bottom:11px;box-shadow:0 5px 16px #0003}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.stat{background:#29332b;border:1px solid #3a473b;border-radius:11px;padding:9px 5px;text-align:center;font-size:11px;color:#c4cbbf}
+.stat b{display:block;font-size:16px;margin-top:4px;color:#fff}
+button{border:1px solid #f1ce7b;border-radius:10px;background:linear-gradient(180deg,#f0cb78,#c9953e);color:#211b10;padding:12px;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 3px 0 #805b27}
+button:active{transform:translateY(1px);box-shadow:0 1px 0 #805b27}
+button:disabled{opacity:.4}
+button.secondary{background:#303c32;color:#f5f1e7;border:1px solid #53614f;box-shadow:0 3px 0 #172018}
+button.wide{width:100%;margin-top:9px}
+.tabs{position:fixed;z-index:100;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:8px 9px calc(8px + env(safe-area-inset-bottom));background:#111713ed;border-top:1px solid #465044;backdrop-filter:blur(14px);margin:0}
+.tabs button{padding:9px 2px 8px;font-size:11px;background:#263027;color:#d9dfd4;border:1px solid #39483a;box-shadow:none;border-radius:11px}
+.tabs button.active{background:linear-gradient(180deg,#f0cc7a,#c49340);color:#1d1a12;border-color:#f0cc7a}
 .screen{display:none}.screen.active{display:block}
-.hero{text-align:center;padding:22px 10px}.hero .emoji{font-size:62px}.hero h2{margin:8px 0}.hero button{font-size:17px;padding:17px;width:100%;margin-top:12px}
-.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #333c34}.item:last-child{border:0}.item p{margin:5px 0 0;color:#9da69c;font-size:12px}.item button{min-width:85px}
-.progress{height:8px;background:#303a32;border-radius:8px;overflow:hidden;margin-top:8px}.progress div{height:100%;background:#e5b858;width:0}
-.story{font-size:14px;line-height:1.55}.notice{background:#302b20;padding:12px;border-radius:10px;color:#edca7d;margin-bottom:10px}
-footer{text-align:center;color:#6e786f;font-size:11px;margin-top:18px}
-.event-shade{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9999;display:none;align-items:center;justify-content:center;padding:18px}
+.hero{position:relative;text-align:center;padding:17px 12px;background:linear-gradient(155deg,#334638,#1b261e 58%,#171d19);overflow:hidden}
+.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 5%,#d7b86a22,transparent 58%);pointer-events:none}
+.hero>*{position:relative}
+.hero .emoji{font-size:58px;filter:drop-shadow(0 5px 5px #0008)}
+.hero h2{margin:6px 0 4px;font-size:20px}
+.hero button{font-size:15px;padding:15px;width:100%;margin-top:12px}
+.hero .stats{margin-top:13px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid #354037}.item:last-child{border:0}.item p{margin:5px 0 0;color:#aab3a8;font-size:12px}.item button{min-width:85px}
+.progress{height:8px;background:#303a32;border-radius:8px;overflow:hidden;margin-top:8px}.progress div{height:100%;background:linear-gradient(90deg,#c38c38,#f3d37e);width:0}
+.story{font-size:14px;line-height:1.55}.notice{background:#3a3020;border:1px solid #806538;padding:12px;border-radius:10px;color:#f0d18a;margin-bottom:10px}
+.location-head{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 9px}
+.location-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:12px}
+.location{position:relative;min-height:112px;text-align:left;padding:12px;border:1px solid #465447;border-radius:13px;background:linear-gradient(145deg,#303d32,#1b241d);color:#f5f1e8;box-shadow:0 4px 12px #0004}
+.location .loc-icon{display:block;font-size:30px;margin-bottom:7px}
+.location b{display:block;font-size:13px}
+.location small{display:block;margin-top:4px;font-size:10px}
+.location:after{content:"›";position:absolute;right:11px;top:10px;color:var(--gold);font-size:23px}
+.section-title{font-size:14px;margin:0 0 10px}
+footer{text-align:center;color:#6e786f;font-size:10px;margin-top:16px}
+.event-shade{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:9999;display:none;align-items:center;justify-content:center;padding:18px}
 .event-card{width:100%;max-width:440px;background:#1b211d;border:1px solid #d6a94f;border-radius:18px;padding:20px;box-shadow:0 12px 50px #000}
-.event-card h2{color:#e9bd62;margin:0 0 10px}.event-card p{color:#e5e5dc;line-height:1.5}.event-choice{width:100%;margin-top:10px;text-align:left;background:#303a32;color:#fff;border:1px solid #59634f}.event-choice:active{background:#d6a94f;color:#171810}
+.event-card h2{color:#e9bd62;margin:0 0 10px}.event-card p{color:#e5e5dc;line-height:1.5}.event-choice{width:100%;margin-top:10px;text-align:left;background:#303a32;color:#fff;border:1px solid #59634f;box-shadow:none}.event-choice:active{background:#d6a94f;color:#171810}
+@media(min-width:650px){body{max-width:650px;margin:auto}.tabs{left:50%;right:auto;transform:translateX(-50%);width:min(650px,100%)}}
 </style>
 </head>
 <body>
@@ -58,6 +83,13 @@ footer{text-align:center;color:#6e786f;font-size:11px;margin-top:18px}
 <button onclick="makeOrder()">🍽️ ПРИНЯТЬ ЗАКАЗ</button>
 <button class="secondary wide" onclick="collect()">💰 Забрать накопленный доход</button>
 </div>
+<div class="location-head"><b>📍 Локации ресторана</b><small>Выбери, куда отправиться</small></div>
+<div class="location-grid">
+<button class="location" onclick="document.querySelector('[data-tab=home]').click()"><span class="loc-icon">🍳</span><b>Кухня</b><small>Принимай заказы и зарабатывай</small></button>
+<button class="location" onclick="document.querySelector('[data-tab=shop]').click()"><span class="loc-icon">🛠️</span><b>Мастерская</b><small>Оборудование и улучшения</small></button>
+<button class="location" onclick="document.querySelector('[data-tab=profile]').click()"><span class="loc-icon">🧑‍💼</span><b>Кабинет управляющего</b><small>Твой уровень и достижения</small></button>
+<button class="location" onclick="document.querySelector('[data-tab=donate]').click()"><span class="loc-icon">🏦</span><b>Банк</b><small>Поддержка и история покупок</small></button>
+</div>
 <div class="panel"><b>📢 Новости ресторана</b><p id="news" class="muted">Новый день. Первый заказ уже ждёт!</p></div>
 <div class="panel"><b>🎁 Ежедневная награда</b><p class="muted">Заходи каждый день и получай бонус.</p><button class="wide" id="daily" onclick="daily()">Получить награду</button></div>
 </section>
@@ -87,7 +119,7 @@ footer{text-align:center;color:#6e786f;font-size:11px;margin-top:18px}
 <div class="panel"><b>❤️ Спасибо за поддержку!</b><p class="muted">Все покупки добровольные. Игровые покупки не дают преимуществ вне игры.</p></div>
 </section>
 <div id="eventShade" class="event-shade"><div class="event-card"><div style="font-size:38px">🎲</div><h2 id="eventTitle">Случайное событие</h2><p id="eventText"></p><b class="gold" id="eventPrompt">Выбери действие, чтобы продолжить заказ:</b><div id="eventChoices"></div><div id="eventResult" style="display:none;margin-top:14px;padding:12px;background:#242c26;border-radius:12px;line-height:1.55"></div></div></div>
-<footer>СМЕНА: LEGACY • Версия 2.1</footer>
+<footer>СМЕНА: LEGACY • Версия 3.0</footer>
 <script>
 const $=id=>document.getElementById(id);
 const defaults=()=>({vip:false,serverCredits:0,money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[]});
