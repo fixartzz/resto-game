@@ -138,10 +138,12 @@ footer{text-align:center;color:#6e786f;font-size:10px;margin-top:16px}
 </section>
 <section id="donate" class="screen">
 <div class="panel"><h3>💎 Поддержать ресторан</h3><p class="muted">Покупки проходят через Telegram Stars. Это необязательно: игру можно пройти бесплатно.</p>
-<div class="item"><div><b>🥉 Стартовый набор</b><p>1 000 игровых рублей</p><small>25 ⭐</small></div><button onclick="buyStars('starter')">Купить</button></div>
-<div class="item"><div><b>🥈 Профессиональный набор</b><p>5 000 игровых рублей</p><small>100 ⭐</small></div><button onclick="buyStars('pro')">Купить</button></div>
-<div class="item"><div><b>🥇 Империя</b><p>15 000 игровых рублей</p><small>250 ⭐</small></div><button onclick="buyStars('empire')">Купить</button></div>
-<div class="item"><div><b>👑 VIP навсегда</b><p>Постоянно +25% к доходу от заказов и бизнеса</p><small>500 ⭐</small></div><button id="vipbuy" onclick="buyStars('vip')" ${s.vip?'disabled':''}>${s.vip?'Куплено':'Купить'}</button></div>
+<div class="item"><div><b>🥉 Стартовый капитал</b><p>3 000 игровых рублей</p><small>25 ⭐</small></div><button onclick="buyStars('starter')">Купить</button></div>
+<div class="item"><div><b>🥈 Профессиональный капитал</b><p>15 000 игровых рублей</p><small>100 ⭐</small></div><button onclick="buyStars('pro')">Купить</button></div>
+<div class="item"><div><b>🥇 Капитал империи</b><p>50 000 игровых рублей</p><small>250 ⭐</small></div><button onclick="buyStars('empire')">Купить</button></div>
+<div class="item"><div><b>👑 VIP навсегда</b><p>Постоянно +50% к доходу от заказов и бизнеса</p><small>350 ⭐</small></div><button id="vipbuy" onclick="buyStars('vip')" ${s.vip?'disabled':''}>${s.vip?'Куплено':'Купить'}</button></div>
+<div class="item"><div><b>🤖 Денежный автокликер</b><p>Автоматически выполняет заказы каждые 3 секунды. Работает, пока игра открыта.</p><small>500 ⭐ · Навсегда</small></div><button id="autobuy" onclick="buyStars('autoclicker')">${s.autoClicker?'Куплено':'Купить'}</button></div>
+<div class="item"><div><b>⚙️ Управление автокликером</b><p id="autostatus">${s.autoClicker?'Можно включить автоматические заказы.':'Сначала приобрети автокликер.'}</p><button class="secondary" id="autotoggle" onclick="toggleAutoClicker()" ${s.autoClicker?'':'disabled'}>${s.autoClickerEnabled?'Выключить':'Включить'}</button></div></div>
 <p id="paymentstatus" class="muted">Оплата доступна после подключения платёжного сервера.</p>
 <button id="checkpayment" class="secondary wide" style="display:none" onclick="checkPendingPayment()">Проверить оплату</button>
 <div class="panel" style="margin-top:14px;margin-bottom:0">
@@ -157,7 +159,7 @@ footer{text-align:center;color:#6e786f;font-size:10px;margin-top:16px}
 <footer>СМЕНА: LEGACY • Версия 3.0</footer>
 <script>
 const $=id=>document.getElementById(id);
-const defaults=()=>({vip:false,serverCredits:0,money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[],milestoneClaims:[],perks:{order:0,income:0,xp:0}});
+const defaults=()=>({vip:false,autoClicker:false,autoClickerEnabled:false,serverCredits:0,money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[],milestoneClaims:[],perks:{order:0,income:0,xp:0}});
 let s=defaults();
 const upgrades=[
 {id:'cook',name:'👨‍🍳 Мастерство повара',desc:'Постепенно увеличивает оплату за каждый заказ.',base:180,effect:'Больше денег за заказ'}, 
@@ -199,10 +201,10 @@ function makeOrder(){
 if(Math.random()<0.05){openRandomEvent();return;}
 completeOrder();
 }
-function completeOrder(){
+function completeOrder(isAuto=false){
 let v=Math.floor((orderValue()+Math.floor(s.rep/10))*(s.vip?1.25:1));
 s.money+=v;s.earned+=v;s.orders++;s.rep+=1+Math.floor(s.up.ads/2);s.xp+=xpGain(6);
-check();render();notify('Заказ выполнен! Получено '+fmt(v));
+check();render();if(!isAuto)notify('Заказ выполнен! Получено '+fmt(v));
 }
 const randomEvents=[
 {icon:'🧾',title:'Ошибка в счёте',text:'Гость заметил лишнюю позицию в чеке. Как поступишь?',choices:[{label:'Честно вернуть деньги',good:'Гость оценил честность и оставил чаевые.',bad:'Гость всё равно недоволен, а возврат ударил по кассе.',chance:.8,bonus:180,penalty:90},{label:'Предложить десерт за счёт заведения',good:'Гость доволен и рассказал о кафе друзьям.',bad:'Десерт оказался дорогим, а гость ушёл без чаевых.',chance:.65,bonus:260,penalty:130}]},
@@ -260,7 +262,7 @@ $('rank').textContent=s.level>=20?'Легенда':s.level>=10?'Управляю
 $('reward').textContent=fmt(Math.floor(orderValue()*(s.vip?1.25:1)));$('income').textContent=fmt(incomeRate())+'/мин';$('rep').textContent=s.rep;
 $('restaurant').textContent=businesses[s.business].name;
 $('checkpayment').style.display=localStorage.getItem('smena_pending_order')?'block':'none';
-$('vipbuy').disabled=!!s.vip;$('vipbuy').textContent=s.vip?'Куплено':'Купить';
+$('vipbuy').disabled=!!s.vip;$('vipbuy').textContent=s.vip?'Куплено':'Купить';if($('autobuy')){$('autobuy').disabled=!!s.autoClicker;$('autobuy').textContent=s.autoClicker?'Куплено':'Купить';$('autotoggle').disabled=!s.autoClicker;$('autotoggle').textContent=s.autoClickerEnabled?'Выключить':'Включить';$('autostatus').textContent=s.autoClicker?(s.autoClickerEnabled?'Автокликер работает: заказ каждые 3 секунды.':'Автокликер куплен, но выключен.'):'Сначала приобрети автокликер.'}
 $('upgrades').innerHTML=upgrades.map(u=>`<div class="item"><div><b>${u.name}</b><p>${u.desc}<br>Уровень: ${s.up[u.id]}</p></div><button onclick="buy('${u.id}')" ${s.money<price(u)?'disabled':''}>${fmt(price(u))}</button></div>`).join('');
 let b=businesses[s.business+1];$('business').innerHTML=b?`<div class="item"><div><b>${b.name}</b><p>Новый уровень бизнеса</p></div><button onclick="buyBusiness()" ${s.money<b.cost?'disabled':''}>${fmt(b.cost)}</button></div>`:'<p>🏆 Ты построил ресторанную сеть!';
 $('daily').disabled=s.lastDaily===new Date().toDateString();$('daily').textContent=$('daily').disabled?'Награда получена':'Получить награду';
@@ -275,19 +277,20 @@ async function submitDish(){const tg=window.Telegram?.WebApp;if(!tg?.initData){$
 async function loadBattle(){const tg=window.Telegram?.WebApp;if(!tg?.initData){$('battleList').textContent='Рейтинг доступен внутри Telegram.';return}try{const r=await fetch(PAYMENT_API+'/api/battle',{method:'POST',headers:{'content-type':'application/json','Authorization':'tma '+tg.initData},body:JSON.stringify({action:'list',level:s.level,rep:s.rep,orders:s.orders})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Ошибка рейтинга');$('battleBest').textContent=d.my_score==null?'—':d.my_score+' / 100';$('battleRank').textContent=d.rank?'#'+d.rank:'—';$('battlePlayers').textContent=d.total;renderBattle(d)}catch(e){$('battleList').textContent=e.message}}
 function renderBattle(d){const medals=['🥇','🥈','🥉'];$('battleList').innerHTML=(d.players||[]).length?d.players.map((p,i)=>'<div class="item"><div><b>'+(medals[i]||('#'+(i+1)))+' '+escapeLeaderboardText(p.display_name)+'</b><p>'+escapeLeaderboardText(p.dish)+' · уровень '+Number(p.level)+'</p></div><b class="gold">'+Number(p.score)+' / 100</b></div>').join(''):'<p class="muted">Ты пока первый участник. Пригласи друзей!</p>'}
 
-const productsLabel={starter:'Стартовый набор',pro:'Профессиональный набор',empire:'Империя',vip:'VIP навсегда'};
+const productsLabel={starter:'Стартовый капитал',pro:'Профессиональный капитал',empire:'Капитал империи',vip:'VIP навсегда',autoclicker:'Денежный автокликер'};
 function applyWallet(data){
  const total=Math.max(0,Number(data.balance)||0),delta=Math.max(0,total-(Number(s.serverCredits)||0));
  if(delta){s.money+=delta;s.earned+=delta}
  s.serverCredits=Math.max(Number(s.serverCredits)||0,total);
- if(data.vip)s.vip=true;
+ if(data.vip)s.vip=true;if(data.autoClicker)s.autoClicker=true;
 }
+function toggleAutoClicker(){if(!s.autoClicker){notify('Сначала приобрети автокликер.');return}s.autoClickerEnabled=!s.autoClickerEnabled;save();render();notify(s.autoClickerEnabled?'🤖 Автокликер включён!':'Автокликер выключен.')}
 async function syncWallet(){
  const tg=window.Telegram?.WebApp;
  if(!tg?.initData||PAYMENT_API.includes('YOUR-WORKER'))return;
  try{
   const r=await fetch(PAYMENT_API+'/api/sync',{method:'POST',headers:{'Authorization':'tma '+tg.initData}});
-  if(!r.ok)return;const d=await r.json();applyWallet(d);save();render();
+  if(!r.ok)return;const d=await r.json();applyWallet(d);s.autoClicker=!!d.autoClicker;if(!s.autoClicker)s.autoClickerEnabled=false;save();render();
   await loadPurchaseHistory();
  }catch(e){console.warn('Wallet sync unavailable',e)}
 }
@@ -359,7 +362,7 @@ async function redeemOrder(orderId){
  try{
   const r=await fetch(PAYMENT_API+'/api/redeem',{method:'POST',headers:{'content-type':'application/json','Authorization':'tma '+tg.initData},body:JSON.stringify({order_id:orderId})});
   const d=await r.json();if(!r.ok)throw new Error(d.error||'Проверка оплаты не завершена');
-  applyWallet(d);save();render();await loadPurchaseHistory()
+  applyWallet(d);s.autoClicker=!!d.autoClicker;if(!s.autoClicker)s.autoClickerEnabled=false;save();render();await loadPurchaseHistory()
   localStorage.removeItem('smena_pending_order');$('checkpayment').style.display='none';$('paymentstatus').textContent='Покупка начислена. Спасибо за поддержку!';notify('Покупка успешно начислена!');
  }catch(e){$('paymentstatus').textContent=e.message;$('checkpayment').style.display='block'}
 }
@@ -372,7 +375,7 @@ if(b.dataset.tab==='leaderboard')loadLeaderboard();
 if(b.dataset.tab==='battle')loadBattle();
 });
 load();check();render();syncWallet();
-setInterval(()=>{s.bank+=incomeRate()/60;render()},1000);
+setInterval(()=>{s.bank+=incomeRate()/60;if(s.autoClicker&&s.autoClickerEnabled&&s.autoClickerTick!==Math.floor(Date.now()/3000)){s.autoClickerTick=Math.floor(Date.now()/3000);completeOrder(true)}else render()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){let now=Date.now();s.bank+=Math.max(0,(now-s.last)/60000)*incomeRate();s.last=now;render()}else save()});
 window.addEventListener('beforeunload',save);
 if(window.Telegram?.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand()}
