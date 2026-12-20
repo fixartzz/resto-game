@@ -435,8 +435,8 @@ html,body{overscroll-behavior:none}
 <div class="item"><div><b>🥈 Профессиональный капитал</b><p>135 000 игровых рублей</p><small>100 ⭐</small></div><button onclick="buyStars('pro')">Купить</button></div>
 <div class="item"><div><b>🥇 Капитал империи</b><p>450 000 игровых рублей</p><small>250 ⭐</small></div><button onclick="buyStars('empire')">Купить</button></div>
 <div class="item"><div><b>👑 VIP навсегда</b><p>Постоянно +50% к доходу от заказов и бизнеса</p><small>350 ⭐</small></div><button id="vipbuy" onclick="buyStars('vip')" ${s.vip?'disabled':''}>${s.vip?'Куплено':'Купить'}</button></div>
-<div class="item"><div><b>🤖 Денежный автокликер</b><p>Автоматически выполняет заказы каждые 3 секунды. Работает, пока игра открыта.</p><small>500 ⭐ · Навсегда</small></div><button id="autobuy" onclick="buyStars('autoclicker')">${s.autoClicker?'Куплено':'Купить'}</button></div>
-<div class="item"><div><b>⚙️ Управление автокликером</b><p id="autostatus">${s.autoClicker?'Можно включить автоматические заказы.':'Сначала приобрети автокликер.'}</p><button class="secondary" id="autotoggle" onclick="toggleAutoClicker()" ${s.autoClicker?'':'disabled'}>${s.autoClickerEnabled?'Выключить':'Включить'}</button></div></div>
+<div class="item"><div><b>🤖 Денежный автокликер</b><p>Автоматически выполняет заказы каждые 3 секунды. Работает, пока игра открыта.</p><small>500 ⭐ · Навсегда</small></div><button id="autobuy" onclick="buyStars('autoclicker')">${s.autoClicker?'Куплено':(s.isOwner?'Бесплатно':'Купить')}</button></div>
+<div class="item"><div><b>⚙️ Управление автокликером</b><p id="autostatus">${s.autoClicker?(s.isOwner?'Бесплатный доступ владельца. Можно включить автоматические заказы.':'Можно включить автоматические заказы.'):'Сначала приобрети автокликер.'}</p><button class="secondary" id="autotoggle" onclick="toggleAutoClicker()" ${s.autoClicker?'':'disabled'}>${s.autoClickerEnabled?'Выключить':'Включить'}</button></div></div>
 <p id="paymentstatus" class="muted">Оплата доступна после подключения платёжного сервера.</p>
 <button id="checkpayment" class="secondary wide" style="display:none" onclick="checkPendingPayment()">Проверить оплату</button>
 <div class="panel" style="margin-top:14px;margin-bottom:0">
@@ -453,7 +453,7 @@ html,body{overscroll-behavior:none}
 <footer>СЕНАТ ОБЩЕПИТА • Версия 3.0</footer>
 <script>
 const $=id=>document.getElementById(id);
-const defaults=()=>({vip:false,autoClicker:false,autoClickerEnabled:false,serverCredits:0,money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,dailyStreak:1,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[],milestoneClaims:[],perks:{order:0,income:0,xp:0},eventSeen:[]});
+const defaults=()=>({vip:false,isOwner:false,autoClicker:false,autoClickerEnabled:false,serverCredits:0,money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,dailyStreak:1,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[],milestoneClaims:[],perks:{order:0,income:0,xp:0},eventSeen:[]});
 let s=defaults();
 let startupLocalSnapshot='';
 try{startupLocalSnapshot=localStorage.getItem('smena_legacy_v2')||''}catch(e){}
@@ -723,7 +723,7 @@ $('rank').textContent=s.level>=20?'Легенда':s.level>=10?'Управляю
 $('reward').textContent=fmt(Math.floor(orderValue()*(s.vip?1.5:1)));$('income').textContent=fmt(incomeRate())+'/мин';$('rep').textContent=s.rep;
 $('restaurant').textContent=businesses[s.business].name;
 senatorMetrics();
-if($('homeAutoStatus')){$('homeAutoStatus').textContent=!s.autoClicker?'Покупка навсегда за 500 ⭐. Автоматически выполняет заказ каждые 3 секунды, пока игра открыта.':(s.autoClickerEnabled?'Работает: автоматически выполняет заказ каждые 3 секунды.':'Куплен навсегда, но сейчас выключен.');$('homeAutoButton').textContent=!s.autoClicker?'Купить · 500 ⭐':(s.autoClickerEnabled?'Выключить':'Включить');$('homeAutoButton').className=s.autoClickerEnabled?'':'secondary'}
+if($('homeAutoStatus')){$('homeAutoStatus').textContent=!s.autoClicker?(s.isOwner?'Бесплатный автокликер владельца игры.':'Покупка навсегда за 500 ⭐. Автоматически выполняет заказ каждые 3 секунды, пока игра открыта.'):(s.autoClickerEnabled?'Работает: автоматически выполняет заказ каждые 3 секунды.':'Куплен навсегда, но сейчас выключен.');$('homeAutoButton').textContent=!s.autoClicker?(s.isOwner?'Бесплатно':'Купить · 500 ⭐'):(s.autoClickerEnabled?'Выключить':'Включить');$('homeAutoButton').className=s.autoClickerEnabled?'':'secondary'}
 $('checkpayment').style.display=localStorage.getItem('smena_pending_order')?'block':'none';
 $('vipbuy').disabled=!!s.vip;$('vipbuy').textContent=s.vip?'Куплено':'Купить';if($('autobuy')){$('autobuy').disabled=!!s.autoClicker;$('autobuy').textContent=s.autoClicker?'Куплено':'Купить';$('autotoggle').disabled=!s.autoClicker;$('autotoggle').textContent=s.autoClickerEnabled?'Выключить':'Включить';$('autostatus').textContent=s.autoClicker?(s.autoClickerEnabled?'Автокликер работает: заказ каждые 3 секунды.':'Автокликер куплен, но выключен.'):'Сначала приобрети автокликер.'}
 const upgradeCap=maxUpgradeLevel();
@@ -790,10 +790,10 @@ function applyWallet(data){
  const total=Math.max(0,Number(data.balance)||0),delta=Math.max(0,total-(Number(s.serverCredits)||0));
  if(delta){s.money+=delta;s.earned+=delta}
  s.serverCredits=Math.max(Number(s.serverCredits)||0,total);
- if(data.vip)s.vip=true;if(data.autoClicker)s.autoClicker=true;
+ if(data.vip)s.vip=true;s.isOwner=!!data.isOwner;if(data.autoClicker)s.autoClicker=true;
 }
 function toggleAutoClicker(){if(!s.autoClicker){notify('Сначала приобрети автокликер за 500 ⭐ в разделе «Донат».');return}s.autoClickerEnabled=!s.autoClickerEnabled;save();render();notify(s.autoClickerEnabled?'🤖 Автокликер включён: заказ каждые 3 секунды!':'Автокликер выключен.')}
-function homeAutoAction(){if(!s.autoClicker){document.querySelector('[data-tab="donate"]').click();notify('Купи денежный автокликер за 500 ⭐.');return}toggleAutoClicker()}
+function homeAutoAction(){if(!s.autoClicker){if(s.isOwner){s.autoClicker=true;save();render();toggleAutoClicker();return}document.querySelector('[data-tab="donate"]').click();notify('Купи денежный автокликер за 500 ⭐.');return}toggleAutoClicker()}
 async function syncWallet(){
  const tg=window.Telegram?.WebApp;
  if(!tg?.initData||PAYMENT_API.includes('YOUR-WORKER'))return;
