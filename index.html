@@ -322,7 +322,21 @@ footer{color:#a7a3d2}
 .hero .tap-button{display:flex}
 html,body{overscroll-behavior:none}
 
-\n.senator-panel{background:radial-gradient(circle at 100% 0%,#7942a744,transparent 42%),linear-gradient(145deg,#28245d,#19183d 75%);border:1px solid #9a7ce0;box-shadow:0 8px 24px #08051f88}.senator-head{display:flex;align-items:center;gap:10px}.senator-avatar{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:13px;background:linear-gradient(145deg,#ffe27b,#ff7caa);font-size:25px}.senator-head b{display:block;color:#ffe27b;font-size:12px;letter-spacing:.4px}.senator-head small{display:block;margin-top:4px;color:#c9c4ef;font-size:10px}.senator-live{margin-left:auto;color:#75f0c4;font-size:8px;font-weight:900;white-space:nowrap}.senator-message{margin:13px 0;padding:12px;border-radius:11px;background:#11112b99;border:1px solid #6155a0;color:#f5edff;font-size:13px;line-height:1.55}.senator-metrics{display:flex;gap:6px;flex-wrap:wrap}.senator-metrics span{padding:6px 8px;border-radius:8px;background:#393269;color:#e8ddff;font-size:10px}.senator-button{margin-top:12px}\n.header-level{display:flex;flex-direction:column;align-items:flex-end;gap:5px;text-align:right}.header-level>b{color:#ffe27b;font-size:13px;white-space:nowrap}.header-level #rank{display:inline-block;font-size:10px;white-space:nowrap}\n</style>
+\n.senator-panel{background:radial-gradient(circle at 100% 0%,#7942a744,transparent 42%),linear-gradient(145deg,#28245d,#19183d 75%);border:1px solid #9a7ce0;box-shadow:0 8px 24px #08051f88}.senator-head{display:flex;align-items:center;gap:10px}.senator-avatar{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:13px;background:linear-gradient(145deg,#ffe27b,#ff7caa);font-size:25px}.senator-head b{display:block;color:#ffe27b;font-size:12px;letter-spacing:.4px}.senator-head small{display:block;margin-top:4px;color:#c9c4ef;font-size:10px}.senator-live{margin-left:auto;color:#75f0c4;font-size:8px;font-weight:900;white-space:nowrap}.senator-message{margin:13px 0;padding:12px;border-radius:11px;background:#11112b99;border:1px solid #6155a0;color:#f5edff;font-size:13px;line-height:1.55}.senator-metrics{display:flex;gap:6px;flex-wrap:wrap}.senator-metrics span{padding:6px 8px;border-radius:8px;background:#393269;color:#e8ddff;font-size:10px}.senator-button{margin-top:12px}\n.header-level{display:flex;flex-direction:column;align-items:flex-end;gap:5px;text-align:right}.header-level>b{color:#ffe27b;font-size:13px;white-space:nowrap}.header-level #rank{display:inline-block;font-size:10px;white-space:nowrap}\n
+@keyframes tapPulse{0%{transform:scale(1)}35%{transform:scale(.94)}70%{transform:scale(1.035)}100%{transform:scale(1)}}
+@keyframes floatReward{0%{opacity:0;transform:translate(-50%,8px) scale(.7)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-88px) scale(1.12)}}
+@keyframes coinSpin{0%{opacity:0;transform:translate(0,0) rotate(0) scale(.5)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(240deg) scale(1.15)}}
+@keyframes goldFlash{0%{box-shadow:0 0 0 0 #ffe27b00}35%{box-shadow:0 0 0 9px #ffe27b66,0 0 35px #ffcf69aa}100%{box-shadow:0 0 0 20px #ffe27b00}}
+@keyframes rewardPop{0%{transform:scale(.75);filter:brightness(1)}55%{transform:scale(1.06);filter:brightness(1.35)}100%{transform:scale(1);filter:brightness(1)}}
+@keyframes confettiFall{0%{opacity:1;transform:translateY(-15px) rotate(0)}100%{opacity:0;transform:translateY(170px) rotate(420deg)}}
+.tap-button.fx-tap{animation:tapPulse .24s ease-out}
+.fx-float{position:fixed;z-index:10020;pointer-events:none;color:#ffe27b;font-weight:1000;font-size:19px;text-shadow:0 2px 8px #111,0 0 12px #ffb84d;animation:floatReward .85s ease-out forwards;white-space:nowrap}
+.fx-coin{position:fixed;z-index:10019;pointer-events:none;font-size:20px;animation:coinSpin .8s ease-out forwards}
+.fx-flash{animation:goldFlash .8s ease-out}
+.fx-pop{animation:rewardPop .55s cubic-bezier(.2,.8,.2,1)}
+.fx-confetti{position:fixed;z-index:10018;top:12%;width:9px;height:13px;border-radius:2px;pointer-events:none;animation:confettiFall 1.5s ease-out forwards}
+@media(prefers-reduced-motion:reduce){.tap-button.fx-tap,.fx-float,.fx-coin,.fx-flash,.fx-pop,.fx-confetti{animation:none!important}}
+</style>
 </head>
 <body>
 <header><div><h1>СЕНАТ <span class="gold">ОБЩЕПИТА</span></h1><small>Твоя ресторанная империя</small></div><div class="header-level"><b>⭐ УРОВЕНЬ <span id="level">1</span></b><small id="rank">Новичок</small></div></header>
@@ -529,6 +543,14 @@ function orderValue(){return (25+s.up.cook*7+s.up.kitchen*3+s.business*6)*(1+(s.
 function xpNeed(){return 120+s.level*55}
 function xpGain(n){return Math.floor(n*(1+(s.perks?.xp||0)*0.15))}
 let toastTimer=null;
+function gameFX(target,amount,kind='money'){
+ const el=typeof target==='string'?$(target):target;if(!el)return;
+ const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+ const label=document.createElement('span');label.className='fx-float';label.textContent=amount;label.style.left=x+'px';label.style.top=y+'px';document.body.appendChild(label);setTimeout(()=>label.remove(),950);
+ el.classList.remove('fx-tap','fx-flash','fx-pop');void el.offsetWidth;el.classList.add(kind==='tap'?'fx-tap':kind==='reward'?'fx-pop':'fx-flash');
+ if(kind!=='tap')for(let i=0;i<7;i++){const coin=document.createElement('span');coin.className='fx-coin';coin.textContent=i%2?'✨':'🪙';coin.style.left=x+'px';coin.style.top=y+'px';coin.style.setProperty('--dx',(Math.cos(i*Math.PI/3.5)*75)+'px');coin.style.setProperty('--dy',(Math.sin(i*Math.PI/3.5)*65-35)+'px');document.body.appendChild(coin);setTimeout(()=>coin.remove(),900)}
+}
+function celebration(){for(let i=0;i<34;i++){const p=document.createElement('i');p.className='fx-confetti';p.style.left=(Math.random()*100)+'vw';p.style.background=['#ffe27b','#ff6597','#4de3d2','#9b83ff'][i%4];p.style.animationDelay=(Math.random()*.35)+'s';document.body.appendChild(p);setTimeout(()=>p.remove(),1900)}}
 function notify(t){$('news').textContent=t;const box=$('actionToast');if(box){box.innerHTML='<span class="toast-title">📋 Что изменилось</span>'+String(t);box.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.classList.remove('show'),2800);}}
 function makeOrder(){
 if(Math.random()<0.01){openRandomEvent();return;}
@@ -538,7 +560,7 @@ function completeOrder(isAuto=false){
 let v=Math.floor((orderValue()+Math.floor(s.rep/10))*(s.vip?1.5:1));
 const repGain=1+Math.floor(s.up.ads/2),experience=xpGain(6);
 s.money+=v;s.earned+=v;s.orders++;s.rep+=repGain;s.xp+=experience;
-check();render();if(!isAuto)notify('🍽️ Заказ принят: деньги +'+fmt(v)+' · репутация +'+repGain+' · опыт +'+experience+' · всего заказов '+s.orders);
+check();render();if(!isAuto){gameFX('tapButton','+'+fmt(v)+' ₽','tap');notify('🍽️ Заказ принят: деньги +'+fmt(v)+' · репутация +'+repGain+' · опыт +'+experience+' · всего заказов '+s.orders);}
 }
 // 10 000 комбинаций событий: 20 ситуаций × 20 осложнений × 25 участников.
 const eventSituations=[
@@ -620,18 +642,19 @@ function collect(){let n=Math.floor(s.bank);if(n>0){s.money+=n;s.earned+=n;s.ban
 function price(u){return Math.floor(u.base*Math.pow(1.85,s.up[u.id]))}
 function buy(id){
 let u=upgrades.find(x=>x.id===id),p=price(u);if(s.money<p)return;
-const beforeIncome=incomeRate(),beforeOrder=orderValue(),experience=xpGain(10);s.money-=p;s.spent+=p;s.up[id]++;s.xp+=experience;check();render();notify('🛠️ Куплено: '+u.name+' · потрачено −'+fmt(p)+' · уровень улучшения '+s.up[id]+' · заказ '+fmt(beforeOrder)+' → '+fmt(orderValue())+' · доход/мин '+fmt(beforeIncome)+' → '+fmt(incomeRate())+' · опыт +'+experience)
+const beforeIncome=incomeRate(),beforeOrder=orderValue(),experience=xpGain(10);s.money-=p;s.spent+=p;s.up[id]++;s.xp+=experience;check();render();gameFX('upgrades','🛠️ Улучшение куплено','reward');notify('🛠️ Куплено: '+u.name+' · потрачено −'+fmt(p)+' · уровень улучшения '+s.up[id]+' · заказ '+fmt(beforeOrder)+' → '+fmt(orderValue())+' · доход/мин '+fmt(beforeIncome)+' → '+fmt(incomeRate())+' · опыт +'+experience)
 }
 function buyBusiness(){
 let next=s.business+1;if(next>=businesses.length)return;
 let b=businesses[next];if(s.money<b.cost)return;
-const oldIncome=incomeRate(),experience=xpGain(40);s.money-=b.cost;s.spent+=b.cost;s.business++;s.rep+=12;s.xp+=experience;check();render();notify('🏢 Новый бизнес: '+b.name+' · потрачено −'+fmt(b.cost)+' · доход/мин '+fmt(oldIncome)+' → '+fmt(incomeRate())+' · репутация +12 · опыт +'+experience)
+const oldIncome=incomeRate(),experience=xpGain(40);s.money-=b.cost;s.spent+=b.cost;s.business++;s.rep+=12;s.xp+=experience;check();render();gameFX('business','🏢 Новый ресторан!','reward');celebration();notify('🏢 Новый бизнес: '+b.name+' · потрачено −'+fmt(b.cost)+' · доход/мин '+fmt(oldIncome)+' → '+fmt(incomeRate())+' · репутация +12 · опыт +'+experience)
 }
 
 function check(){
 while(s.xp>=xpNeed()){
 s.xp-=xpNeed();
 s.level++;
+celebration();gameFX('tapButton','УРОВЕНЬ '+s.level,'reward');
 let bonus=50+s.level*25;s.money+=bonus;s.earned+=bonus;notify('Новый уровень! Бонус '+fmt(bonus));
 if(s.level%5===0&&!s.milestoneClaims.includes(s.level)){s.pendingMilestone=s.level;}
 }
@@ -659,7 +682,7 @@ function daily(){
  s.dailyStreak=gap===1?Math.min(7,(Number(s.dailyStreak)||0)+1):1;
  const bonus=dailyRewardFor(s.dailyStreak);
  s.money+=bonus;s.earned+=bonus;s.lastDaily=today;
- render();notify('🎁 День '+s.dailyStreak+' из 7! Ежедневный бонус: +'+fmt(bonus)+' · баланс '+fmt(s.money));
+ render();gameFX('daily','🎁 +'+fmt(bonus)+' ₽','reward');celebration();notify('🎁 День '+s.dailyStreak+' из 7! Ежедневный бонус: +'+fmt(bonus)+' · баланс '+fmt(s.money));
 }
 function senatorMetrics(){
  const box=$('senatorMetrics');if(!box)return;
