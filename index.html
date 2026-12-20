@@ -862,7 +862,11 @@ if(tapButton){
  tapButton.addEventListener('click',function(event){
   event.preventDefault();
   try{makeOrder()}
-  catch(error){console.error('Ошибка тапа:',error);notify('Не удалось принять заказ. Обнови игру и попробуй снова.')}
+  catch(error){
+   console.error('Ошибка тапа:',error);
+   const detail=error&&error.message?error.message:String(error);
+   notify('Ошибка заказа: '+detail);
+  }
  },{passive:false});
 }
 load();check();render();syncCloudProgress();syncWallet();
