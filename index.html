@@ -792,7 +792,7 @@ function applyWallet(data){
  s.serverCredits=Math.max(Number(s.serverCredits)||0,total);
  if(data.vip)s.vip=true;s.isOwner=!!data.isOwner;if(data.autoClicker)s.autoClicker=true;
 }
-function toggleAutoClicker(){if(!s.autoClicker){notify('Сначала приобрети автокликер за 500 ⭐ в разделе «Поддержать ресторан».');return}s.autoClickerEnabled=!s.autoClickerEnabled;save();render();notify(s.autoClickerEnabled?'🤖 Автокликер включён: заказ каждую секунду!':'Автокликер выключен.')}
+function toggleAutoClicker(){if(!s.autoClicker){notify('Сначала приобрети автокликер за 500 ⭐ в разделе «Донат».');return}s.autoClickerEnabled=!s.autoClickerEnabled;save();render();notify(s.autoClickerEnabled?'🤖 Автокликер включён: заказ каждую секунду!':'Автокликер выключен.')}
 function homeAutoAction(){if(!s.autoClicker){if(s.isOwner){s.autoClicker=true;save();render();toggleAutoClicker();return}document.querySelector('[data-tab="donate"]').click();notify('Приобрети денежный автокликер за 500 ⭐.');return}toggleAutoClicker()}
 async function syncWallet(){
  const tg=window.Telegram?.WebApp;
