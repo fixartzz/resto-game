@@ -192,7 +192,7 @@ s.bank+=gain;s.last=Date.now();
 if(gain>0){$('offline').style.display='block';$('offline').textContent='⏳ Пока тебя не было, ресторан заработал '+fmt(gain)+'!'}
 }
 function fmt(n){return Math.floor(n).toLocaleString('ru-RU')+' ₽'}
-function incomeRate(){return Math.floor((s.up.staff*3+s.up.kitchen*1+s.business*8)*(s.vip?1.25:1)*(1+(s.perks?.income||0)*0.1))}
+function incomeRate(){return Math.floor((s.up.staff*3+s.up.kitchen*1+s.business*8)*(s.vip?1.5:1)*(1+(s.perks?.income||0)*0.1))}
 function orderValue(){return (25+s.up.cook*7+s.up.kitchen*3+s.business*6)*(1+(s.perks?.order||0)*0.1)}
 function xpNeed(){return 120+s.level*55}
 function xpGain(n){return Math.floor(n*(1+(s.perks?.xp||0)*0.15))}
@@ -202,7 +202,7 @@ if(Math.random()<0.05){openRandomEvent();return;}
 completeOrder();
 }
 function completeOrder(isAuto=false){
-let v=Math.floor((orderValue()+Math.floor(s.rep/10))*(s.vip?1.25:1));
+let v=Math.floor((orderValue()+Math.floor(s.rep/10))*(s.vip?1.5:1));
 s.money+=v;s.earned+=v;s.orders++;s.rep+=1+Math.floor(s.up.ads/2);s.xp+=xpGain(6);
 check();render();if(!isAuto)notify('Заказ выполнен! Получено '+fmt(v));
 }
@@ -259,7 +259,7 @@ let bonus=200+s.level*50;s.money+=bonus;s.earned+=bonus;s.lastDaily=today;render
 function render(){
 $('money').textContent=fmt(s.money);$('level').textContent=s.level;$('orders').textContent=s.orders;$('xptext').textContent=s.xp+' / '+xpNeed();$('xpbar').style.width=(s.xp/xpNeed()*100)+'%';
 $('rank').textContent=s.level>=20?'Легенда':s.level>=10?'Управляющий':s.level>=5?'Шеф':'Новичок';
-$('reward').textContent=fmt(Math.floor(orderValue()*(s.vip?1.25:1)));$('income').textContent=fmt(incomeRate())+'/мин';$('rep').textContent=s.rep;
+$('reward').textContent=fmt(Math.floor(orderValue()*(s.vip?1.5:1)));$('income').textContent=fmt(incomeRate())+'/мин';$('rep').textContent=s.rep;
 $('restaurant').textContent=businesses[s.business].name;
 $('checkpayment').style.display=localStorage.getItem('smena_pending_order')?'block':'none';
 $('vipbuy').disabled=!!s.vip;$('vipbuy').textContent=s.vip?'Куплено':'Купить';if($('autobuy')){$('autobuy').disabled=!!s.autoClicker;$('autobuy').textContent=s.autoClicker?'Куплено':'Купить';$('autotoggle').disabled=!s.autoClicker;$('autotoggle').textContent=s.autoClickerEnabled?'Выключить':'Включить';$('autostatus').textContent=s.autoClicker?(s.autoClickerEnabled?'Автокликер работает: заказ каждые 3 секунды.':'Автокликер куплен, но выключен.'):'Сначала приобрети автокликер.'}
@@ -323,10 +323,10 @@ async function loadPurchaseHistory(){
   const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось загрузить историю');
   const items=Array.isArray(d.purchases)?d.purchases:[];
   if(!items.length){box.textContent='Покупок пока нет.';return}
-  const names={starter:'Стартовый набор',pro:'Профессиональный набор',empire:'Империя',vip:'VIP навсегда'};
+  const names={starter:'Стартовый капитал',pro:'Профессиональный капитал',empire:'Капитал империи',vip:'VIP навсегда',autoclicker:'Денежный автокликер'};
   box.innerHTML=items.map(x=>{
    const date=Number(x.paid_at)>0?new Date(Number(x.paid_at)).toLocaleString('ru-RU'):'Дата не указана';
-   const bonus=x.is_vip?'VIP навсегда':Number(x.credits).toLocaleString('ru-RU')+' игровых рублей';
+   const bonus=x.is_vip?'VIP навсегда':x.product==='autoclicker'?'Постоянный денежный автокликер':Number(x.credits).toLocaleString('ru-RU')+' игровых рублей';
    return '<div style="padding:9px 0;border-bottom:1px solid #333c34"><b>'+((names[x.product])||'Покупка')+'</b><br><span>'+Number(x.stars||0)+' ⭐ · '+bonus+'</span><br><small>'+date+'</small></div>';
   }).join('');
  }catch(e){box.textContent='Не удалось загрузить историю. Проверь соединение и обнови.';console.warn('Purchase history unavailable',e)}
