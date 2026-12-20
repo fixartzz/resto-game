@@ -59,6 +59,59 @@ footer{text-align:center;color:#6e786f;font-size:10px;margin-top:16px}
 .event-card{width:100%;max-width:440px;background:#1b211d;border:1px solid #d6a94f;border-radius:18px;padding:20px;box-shadow:0 12px 50px #000}
 .event-card h2{color:#e9bd62;margin:0 0 10px}.event-card p{color:#e5e5dc;line-height:1.5}.event-choice{width:100%;margin-top:10px;text-align:left;background:#303a32;color:#fff;border:1px solid #59634f;box-shadow:none}.event-choice:active{background:#d6a94f;color:#171810}
 @media(min-width:650px){body{max-width:650px;margin:auto}.tabs{left:50%;right:auto;transform:translateX(-50%);width:min(650px,100%)}}
+
+/* СМЕНА LEGACY: новый индустриальный игровой интерфейс */
+:root{--bg:#090d0d;--panel:#151d1d;--panel2:#202a29;--line:#344443;--gold:#e5ad52;--muted:#9baaa5;--red:#a94736}
+body{max-width:760px;margin:0 auto;padding:10px 12px 104px;background:radial-gradient(ellipse at 50% -18%,#3b3020 0,#18201e 38%,#080c0c 100%);font-family:Arial,sans-serif}
+header{margin:0 -12px 12px;padding:13px 15px;background:linear-gradient(100deg,#111919,#202a28 55%,#111919);border-top:1px solid #52605a;border-bottom:2px solid #a47739;box-shadow:0 6px 22px #0008}
+h1{font-size:20px;letter-spacing:1.4px;text-shadow:0 2px 8px #000}
+header small{font-size:10px;letter-spacing:1.1px;text-transform:uppercase}
+#rank{display:inline-block;padding:6px 9px;border:1px solid #98723b;border-radius:7px;background:#30271b;color:#f0c675;font-size:11px;text-transform:uppercase}
+.stats{gap:6px}
+.stat{background:linear-gradient(145deg,#263331,#17201f);border:1px solid #43514c;border-bottom:2px solid #8a6637;border-radius:8px;padding:10px 4px;color:#aab8b2;font-size:9px;letter-spacing:.5px;text-transform:uppercase}
+.stat b{font-size:16px;color:#f5ead5;text-shadow:0 1px 5px #000;margin-top:5px}
+.panel{position:relative;background:linear-gradient(145deg,#1d2826,#111918 80%);border:1px solid #3c4a45;border-radius:10px;padding:13px;margin-bottom:10px;box-shadow:0 5px 16px #0007,inset 0 1px #ffffff08}
+.panel h3{margin:0 0 12px;color:#e8c17a;font-size:15px;letter-spacing:.3px}
+button{border-radius:7px;background:linear-gradient(180deg,#e7b65f,#a87532);border:1px solid #f0ca7a;color:#1b1710;box-shadow:0 3px 0 #65451f;text-transform:uppercase;letter-spacing:.25px}
+button.secondary{background:linear-gradient(180deg,#34413d,#202a28);border:1px solid #586761;color:#e5e9df;box-shadow:0 3px 0 #101615}
+button:disabled{filter:grayscale(.8);opacity:.45}
+.hero{padding:18px 13px;background:linear-gradient(145deg,#293b35,#111a18 65%,#33271a);border:1px solid #6b6549}
+.hero:after{content:"УПРАВЛЕНИЕ РЕСТОРАНОМ";display:block;margin-top:14px;padding-top:10px;border-top:1px solid #ffffff20;color:#b9a06c;font-size:9px;letter-spacing:2px}
+.hero .emoji{font-size:48px}
+.hero h2{font-size:22px;text-transform:uppercase;letter-spacing:.4px}
+.hero>p{font-size:12px}
+.hero button:not(.secondary){background:linear-gradient(180deg,#edc46f,#bd873b);font-size:14px;letter-spacing:1px}
+.progress{height:9px;background:#080e0d;border:1px solid #46524c;border-radius:3px}
+.progress div{background:linear-gradient(90deg,#9b622d,#f2cb72);box-shadow:0 0 8px #e6b35488}
+.tabs{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:7px 7px calc(7px + env(safe-area-inset-bottom));background:#0b1110f2;border-top:1px solid #52615b;box-shadow:0 -8px 25px #0008}
+.tabs button{min-width:0;padding:10px 1px 8px;font-size:9px;line-height:1.2;border-radius:6px;text-transform:none;letter-spacing:0;background:#1b2724;border-color:#35433e;color:#b9c5bd}
+.tabs button.active{background:linear-gradient(180deg,#e9bd67,#a97735);color:#17130d;border-color:#f0cb7b}
+.location-grid{gap:8px}
+.location{min-height:124px;border-radius:8px;border-color:#59635a;background-color:#17211e}
+.location:before{background:linear-gradient(0deg,#080e0df5,#111b1680 90%)}
+.location b{font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+.location small{font-size:10px;color:#d0d4c8}
+.location .loc-icon{font-size:26px}
+.location-head{font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+.item{border-bottom:1px solid #35443e;padding:12px 1px}
+.item b{font-size:13px;color:#eee8da}
+.item p{font-size:11px;line-height:1.45;color:#9eada5}
+.item button{min-width:92px;padding:10px 9px;font-size:10px}
+.notice{background:#33291c;border:1px solid #8a6939;color:#f0d18a;border-radius:7px}
+.story{line-height:1.7}
+.battle-dishes{gap:8px}
+.dish-card{border-radius:8px;background:linear-gradient(145deg,#2c3934,#18221f);border:1px solid #52625a;text-transform:none;letter-spacing:0}
+.dish-card.selected{border:2px solid #e8b95f;box-shadow:0 0 0 2px #e8b95f22}
+.dish-card b{text-transform:uppercase;font-size:11px}
+.dish-photo{border-radius:5px}
+#leaderboardlist .item,#battleList .item{background:#192320;border:1px solid #34453e;border-radius:7px;margin:7px 0;padding:11px}
+#leaderboardlist .item:first-child,#battleList .item:first-child{border-color:#9c7944;background:linear-gradient(90deg,#352c1c,#1b2521)}
+#leaderboardlist .item p,#battleList .item p{margin-top:5px}
+.section-title{font-size:16px;color:#edc77c}
+.event-card{border-radius:10px;background:linear-gradient(145deg,#202c28,#111817);border:1px solid #d6a94f}
+footer{padding:12px;color:#78867e;letter-spacing:1px}
+@media(min-width:650px){body{max-width:760px}.tabs{width:min(760px,100%)}}
+
 </style>
 </head>
 <body>
