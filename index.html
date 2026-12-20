@@ -372,7 +372,7 @@ html,body{overscroll-behavior:none}
  <button class="wide senator-button" onclick="senatorTalk()">🧠 Получить совет</button>
  <button class="secondary wide" onclick="senatorTask()">🎯 Получить персональное задание</button>
 </div>
-<div class="panel"><b>🎁 Ежедневная награда</b><p class="muted">Заходи каждый день и получай бонус.</p><button class="wide" id="daily" onclick="daily()">Получить награду</button></div>
+<div class="panel"><b>🎁 Ежедневная награда · 7 дней</b><p class="muted" id="dailyInfo">Заходи каждый день подряд: награда растёт до седьмого дня. Пропустишь день — серия начнётся заново.</p><div class="progress" style="margin:10px 0"><div id="dailyProgress"></div></div><button class="wide" id="daily" onclick="daily()">Получить награду</button></div>
 </section>
 <section id="shop" class="screen">
 <div class="panel"><h3>🛠️ Улучшения</h3><div id="upgrades"></div></div>
@@ -440,7 +440,7 @@ html,body{overscroll-behavior:none}
 <footer>СЕНАТ ОБЩЕПИТА • Версия 3.0</footer>
 <script>
 const $=id=>document.getElementById(id);
-const defaults=()=>({vip:false,autoClicker:false,autoClickerEnabled:false,serverCredits:0,money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[],milestoneClaims:[],perks:{order:0,income:0,xp:0},eventSeen:[]});
+const defaults=()=>({vip:false,autoClicker:false,autoClickerEnabled:false,serverCredits:0,money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,dailyStreak:0,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[],milestoneClaims:[],perks:{order:0,income:0,xp:0},eventSeen:[]});
 let s=defaults();
 const upgrades=[
 {id:'cook',name:'👨‍🍳 Мастерство повара',desc:'Постепенно увеличивает оплату за каждый заказ.',base:180,effect:'Больше денег за заказ'}, 
@@ -466,6 +466,7 @@ s.eventSeen=Array.isArray(d.eventSeen)?d.eventSeen.slice(-10000):[];
 ['money','xp','level','orders','rep','earned','spent','last','bank','day','business','serverCredits'].forEach(k=>{let v=Number(s[k]);s[k]=Number.isFinite(v)?Math.max(0,v):base[k]});
 Object.keys(base.up).forEach(k=>{let v=Number(s.up[k]);s.up[k]=Number.isFinite(v)?Math.floor(Math.max(0,v)):0});
 s.level=Math.max(1,Math.floor(s.level));s.orders=Math.floor(s.orders);s.business=Math.min(businesses.length-1,Math.floor(s.business));s.lastDaily=typeof s.lastDaily==='string'?s.lastDaily:0;
+s.dailyStreak=Math.max(0,Math.min(7,Math.floor(Number(s.dailyStreak)||0)));
 }
 }catch(e){s=defaults()}
 if(!s.pendingMilestone){for(let m=5;m<=s.level;m+=5){if(!s.milestoneClaims.includes(m)){s.pendingMilestone=m;break}}}
@@ -599,9 +600,17 @@ if(x[1]&&!s.ach.includes(x[0]))s.ach.push(x[0]);
 function chooseMilestoneReward(type){const level=Number(s.pendingMilestone);if(!level||s.milestoneClaims.includes(level))return;const rewards={order:{title:'💰 Рост выручки',desc:'+10% к доходу с каждого заказа'},income:{title:'🏦 Пассивный доход',desc:'+10% к доходу ресторана в минуту'},xp:{title:'⭐ Быстрое развитие',desc:'+15% к получаемому опыту'},cash:{title:'💵 Денежный резерв',desc:'Мгновенно получить '+fmt(level*500)}};if(!rewards[type])return;if(type==='cash'){const n=level*250;s.money+=n;s.earned+=n;}else{s.perks[type]=(s.perks[type]||0)+1;}s.milestoneClaims.push(level);s.pendingMilestone=0;$('levelRewardShade').style.display='none';save();render();notify('Открыто улучшение: '+rewards[type].title)}
 function showMilestoneReward(){if(!s.pendingMilestone||$('levelRewardShade').style.display==='flex')return;const level=s.pendingMilestone;$('levelRewardTitle').textContent='🎉 Уровень '+level+' достигнут!';$('levelRewardText').textContent='Выбери одно постоянное улучшение. Следующий выбор откроется на '+(level+5)+' уровне.';$('levelRewardChoices').innerHTML=[['order','💰 Рост выручки','+10% к доходу с каждого заказа'],['income','🏦 Пассивный доход','+10% к доходу в минуту'],['xp','⭐ Быстрое развитие','+15% к получаемому опыту'],['cash','💵 Денежный резерв','Получить '+fmt(level*250)+' прямо сейчас']].map(x=>`<button class="event-choice" onclick="chooseMilestoneReward('${x[0]}')"><b>${x[1]}</b><br><small>${x[2]}</small></button>`).join('');$('levelRewardShade').style.display='flex'}
 
+function localDayKey(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return y+'-'+m+'-'+d}
+function dayGap(previous,current){if(!previous)return Infinity;const a=previous.split('-').map(Number),b=current.split('-').map(Number);return Math.round((Date.UTC(b[0],b[1]-1,b[2])-Date.UTC(a[0],a[1]-1,a[2]))/86400000)}
+function dailyRewardFor(day){return (200+s.level*50)*day}
 function daily(){
-let today=new Date().toDateString();if(s.lastDaily===today)return;
-let bonus=200+s.level*50;s.money+=bonus;s.earned+=bonus;s.lastDaily=today;render();notify('🎁 Ежедневный бонус: деньги +'+fmt(bonus)+' · баланс '+fmt(s.money))
+ const today=localDayKey(),last=s.lastDaily;
+ if(last===today){notify('🎁 Сегодняшняя награда уже получена. Возвращайся завтра!');return}
+ const gap=dayGap(last,today);
+ s.dailyStreak=gap===1?Math.min(7,(Number(s.dailyStreak)||0)+1):1;
+ const bonus=dailyRewardFor(s.dailyStreak);
+ s.money+=bonus;s.earned+=bonus;s.lastDaily=today;
+ render();notify('🎁 День '+s.dailyStreak+' из 7! Ежедневный бонус: +'+fmt(bonus)+' · баланс '+fmt(s.money));
 }
 function senatorMetrics(){
  const box=$('senatorMetrics');if(!box)return;
@@ -644,7 +653,11 @@ $('checkpayment').style.display=localStorage.getItem('smena_pending_order')?'blo
 $('vipbuy').disabled=!!s.vip;$('vipbuy').textContent=s.vip?'Куплено':'Купить';if($('autobuy')){$('autobuy').disabled=!!s.autoClicker;$('autobuy').textContent=s.autoClicker?'Куплено':'Купить';$('autotoggle').disabled=!s.autoClicker;$('autotoggle').textContent=s.autoClickerEnabled?'Выключить':'Включить';$('autostatus').textContent=s.autoClicker?(s.autoClickerEnabled?'Автокликер работает: заказ каждые 3 секунды.':'Автокликер куплен, но выключен.'):'Сначала приобрети автокликер.'}
 $('upgrades').innerHTML=upgrades.map(u=>`<div class="item"><div><b>${u.name}</b><p>${u.desc}<br>Уровень: ${s.up[u.id]}</p></div><button onclick="buy('${u.id}')" ${s.money<price(u)?'disabled':''}>${fmt(price(u))}</button></div>`).join('');
 let b=businesses[s.business+1];$('business').innerHTML=b?`<div class="item"><div><b>${b.name}</b><p>Новый уровень бизнеса</p></div><button onclick="buyBusiness()" ${s.money<b.cost?'disabled':''}>${fmt(b.cost)}</button></div>`:'<p>🏆 Ты построил ресторанную сеть!';
-$('daily').disabled=s.lastDaily===new Date().toDateString();$('daily').textContent=$('daily').disabled?'Награда получена':'Получить награду';
+const todayKey=localDayKey(),gap=dayGap(s.lastDaily,todayKey),claimedToday=s.lastDaily===todayKey,nextDay=gap===1?Math.min(7,(Number(s.dailyStreak)||0)+1):1;
+$('daily').disabled=claimedToday;
+$('daily').textContent=claimedToday?'Награда получена':'Забрать бонус · '+fmt(dailyRewardFor(nextDay));
+$('dailyInfo').textContent=claimedToday?'✅ Сегодня получен бонус за '+s.dailyStreak+'-й день из 7. Завтра: день '+(s.dailyStreak>=7?1:s.dailyStreak+1)+'.':(gap>1&&s.lastDaily?'⚠️ Серия прервана. Начинай заново с первого дня. ':'🔥 Следующий бонус: день '+nextDay+' из 7. ')+(s.lastDaily?'До седьмого дня осталось '+(7-nextDay)+' заход(ов).':'Собирай награду каждый день подряд, чтобы увеличить её.');
+$('dailyProgress').style.width=((claimedToday?Math.max(1,s.dailyStreak):Math.max(0,nextDay-1))/7*100)+'%';
 $('profiledata').innerHTML=`Уровень: ${s.level}<br>Всего заказов: ${s.orders}<br>Заработано: ${fmt(s.earned)}<br>Потрачено: ${fmt(s.spent)}<br>Репутация: ${s.rep}<br>Улучшений: ${Object.values(s.up).reduce((a,b)=>a+b,0)}`;
 $('achievements').innerHTML=s.ach.length?s.ach.map(x=>'🏆 '+({first:'Первый заказ',hundred:'100 заказов',rich:'Первые 10 000 ₽',boss:'Владелец десятого уровня'}[x])).join('<br>'):'Пока нет достижений.';
 save();showMilestoneReward()
