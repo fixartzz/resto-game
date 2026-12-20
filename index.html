@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101311">
-<title>СМЕНА: LEGACY</title>
+<title>СЕНАТ ОБЩЕПИТА</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -322,7 +322,7 @@ html,body{overscroll-behavior:none}
 </style>
 </head>
 <body>
-<header><div><h1>СМЕНА: <span class="gold">LEGACY</span></h1><small>Твоя ресторанная империя</small></div><div>🍽️ <b id="rank">Новичок</b></div></header>
+<header><div><h1>СЕНАТ <span class="gold">ОБЩЕПИТА</span></h1><small>Твоя ресторанная империя</small></div><div>🍽️ <b id="rank">Новичок</b></div></header>
 <div class="stats" style="margin-bottom:12px">
 <div class="stat">Заказ<b id="reward">25 ₽</b></div>
 <div class="stat">Доход/мин<b id="income">0 ₽</b></div>
@@ -379,7 +379,7 @@ html,body{overscroll-behavior:none}
 <div class="panel"><h3>👤 Профиль владельца</h3><div id="profiledata"></div></div>
 <div class="panel" id="referralPanel">
 <h3>🎁 Пригласи друга</h3>
-<p class="muted" style="font-size:13px;line-height:1.55">Пригласи нового игрока в СМЕНА: LEGACY. Когда он впервые откроет игру по твоей ссылке, вы оба получите по 2 500 игровых рублей.</p>
+<p class="muted" style="font-size:13px;line-height:1.55">Пригласи нового игрока в «Сенат Общепита». Когда он впервые откроет игру по твоей ссылке, вы оба получите по 2 500 игровых рублей.</p>
 <div class="stats" style="margin:12px 0">
 <div class="stat">ДРУЗЕЙ<b id="refCount">0</b></div>
 <div class="stat">ТВОЙ БОНУС<b id="refEarned">0 ₽</b></div>
@@ -433,7 +433,7 @@ html,body{overscroll-behavior:none}
 </section>
 <div id="levelRewardShade" class="event-shade"><div class="event-card"><div style="font-size:38px">🏆</div><h2 id="levelRewardTitle">Новая награда!</h2><p id="levelRewardText">Выбери улучшение.</p><div id="levelRewardChoices"></div></div></div>
 <div id="eventShade" class="event-shade"><div class="event-card"><div style="font-size:38px">🎲</div><h2 id="eventTitle">Случайное событие</h2><p id="eventText"></p><b class="gold" id="eventPrompt">Выбери действие, чтобы продолжить заказ:</b><div id="eventChoices"></div><div id="eventResult" style="display:none;margin-top:14px;padding:12px;background:#242c26;border-radius:12px;line-height:1.55"></div></div></div>
-<footer>СМЕНА: LEGACY • Версия 3.0</footer>
+<footer>СЕНАТ ОБЩЕПИТА • Версия 3.0</footer>
 <script>
 const $=id=>document.getElementById(id);
 const defaults=()=>({vip:false,autoClicker:false,autoClickerEnabled:false,serverCredits:0,money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[],milestoneClaims:[],perks:{order:0,income:0,xp:0}});
@@ -559,7 +559,7 @@ function shareReferral(){
  const tg=window.Telegram?.WebApp;
  const link=referralLink();
  if(!link){notify('Открой игру через Telegram, чтобы получить ссылку.');return}
- const text='Заходи в СМЕНА: LEGACY! Развивай свой ресторан вместе со мной и получи бонус за приглашение.';
+ const text='Заходи в «Сенат Общепита»! Развивай свой ресторан вместе со мной и получи бонус за приглашение.';
  const share='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(text);
  if(tg?.openTelegramLink)tg.openTelegramLink(share);
  else window.open(share,'_blank');
