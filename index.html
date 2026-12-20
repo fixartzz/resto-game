@@ -385,6 +385,7 @@ html,body{overscroll-behavior:none}
  <button class="wide senator-button" onclick="senatorTalk()">🧠 Получить совет</button>
  <button class="secondary wide" onclick="senatorTask()">🎯 Получить персональное задание</button>
 </div>
+<div class="panel" id="personalTasksPanel"><h3>🎯 Персональные задания · 20 в день</h3><p class="muted" id="taskSummary" style="font-size:12px;margin:0 0 10px">Выполняй задания управляющего и получай награды.</p><div id="personalTasks"></div></div>
 <div class="panel"><b>🎁 Ежедневная награда · 7 дней</b><p class="muted" id="dailyInfo">Заходи каждый день подряд: награда растёт до седьмого дня. Пропустишь день — серия начнётся заново.</p><div class="progress" style="margin:10px 0"><div id="dailyProgress"></div></div><button class="wide" id="daily" onclick="daily()">Получить награду</button></div>
 </section>
 <section id="shop" class="screen">
@@ -453,7 +454,7 @@ html,body{overscroll-behavior:none}
 <footer>СЕНАТ ОБЩЕПИТА • Версия 3.0<br><span style="display:inline-block;margin-top:8px;color:#ff9ac4;font-size:12px;font-weight:800;letter-spacing:.5px">Люблю Сашеньку ♥️</span></footer>
 <script>
 const $=id=>document.getElementById(id);
-const defaults=()=>({vip:false,isOwner:false,autoClicker:false,autoClickerEnabled:false,serverCredits:0,money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,dailyStreak:1,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[],milestoneClaims:[],perks:{order:0,income:0,xp:0},eventSeen:[]});
+const defaults=()=>({vip:false,isOwner:false,autoClicker:false,autoClickerEnabled:false,serverCredits:0,money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,dailyStreak:1,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[],milestoneClaims:[],perks:{order:0,income:0,xp:0},eventSeen:[],dailyTaskDay:'',dailyTaskDone:0,dailyTasks:[],dailyTaskQueue:[]});
 let s=defaults();
 let startupLocalSnapshot='';
 try{startupLocalSnapshot=localStorage.getItem('smena_legacy_v2')||''}catch(e){}
@@ -475,6 +476,7 @@ function applySavedData(d){
  const base=defaults();
  s={...base,...d,vip:d.vip===true,up:{...base.up,...(d.up&&typeof d.up==='object'?d.up:{})},perks:{...base.perks,...(d.perks&&typeof d.perks==='object'?d.perks:{})},milestoneClaims:Array.isArray(d.milestoneClaims)?d.milestoneClaims:[],ach:Array.isArray(d.ach)?d.ach:[]};
  s.eventSeen=Array.isArray(d.eventSeen)?d.eventSeen.slice(-10000):[];
+ s.dailyTaskDay=typeof d.dailyTaskDay==='string'?d.dailyTaskDay:'';s.dailyTaskDone=Math.max(0,Math.min(20,Math.floor(Number(d.dailyTaskDone)||0)));const cleanTask=t=>({id:String(t.id||''),title:String(t.title||'Задание'),type:String(t.type||'orders'),target:Math.max(1,Math.floor(Number(t.target)||1)),progress:Math.max(0,Math.floor(Number(t.progress)||0)),reward:Math.max(0,Math.floor(Number(t.reward)||0)),xp:Math.max(0,Math.floor(Number(t.xp)||0))});s.dailyTasks=Array.isArray(d.dailyTasks)?d.dailyTasks.slice(0,3).map(cleanTask):[];s.dailyTaskQueue=Array.isArray(d.dailyTaskQueue)?d.dailyTaskQueue.slice(0,17).map(cleanTask):[];
  ['money','xp','level','orders','rep','earned','spent','last','bank','day','business','serverCredits'].forEach(k=>{let v=Number(s[k]);s[k]=Number.isFinite(v)?Math.max(0,v):base[k]});
  Object.keys(base.up).forEach(k=>{let v=Number(s.up[k]);s.up[k]=Number.isFinite(v)?Math.floor(Math.max(0,v)):0});
  s.level=Math.max(1,Math.floor(s.level));s.orders=Math.floor(s.orders);s.business=Math.min(businesses.length-1,Math.floor(s.business));s.lastDaily=typeof s.lastDaily==='string'?s.lastDaily:0;
@@ -559,7 +561,7 @@ completeOrder();
 function completeOrder(isAuto=false){
 let v=Math.floor((orderValue()+Math.floor(s.rep/10))*(s.vip?1.5:1));
 const repGain=1+Math.floor(s.up.ads/2),experience=xpGain(6);
-s.money+=v;s.earned+=v;s.orders++;s.rep+=repGain;s.xp+=experience;
+s.money+=v;s.earned+=v;s.orders++;s.rep+=repGain;s.xp+=experience;taskEvent('orders',1);taskEvent('earned',v);taskEvent('rep',repGain);
 check();render();if(!isAuto){gameFX('tapButton','+'+fmt(v)+' ₽','tap');notify('🍽️ Заказ принят: деньги +'+fmt(v)+' · репутация +'+repGain+' · опыт +'+experience+' · всего заказов '+s.orders);}
 }
 // 10 000 комбинаций событий: 20 ситуаций × 20 осложнений × 25 участников.
@@ -638,19 +640,19 @@ window.resolveRandomEvent=function(index){
  notify(success?'СЕНАТОР: твоё решение принесло пользу.':'СЕНАТОР: решение имело последствия. Учти это в следующей смене.');
  activeEvent=null;save();
 }
-function collect(){let n=Math.floor(s.bank);if(n>0){s.money+=n;s.earned+=n;s.bank=0;render();notify('🏦 Пассивный доход собран: +'+fmt(n)+' ₽ · баланс: '+fmt(s.money)+' ₽');}else notify('🏦 Пока нечего собирать. Пассивный доход: '+fmt(incomeRate())+' ₽ в минуту.');}
+function collect(){let n=Math.floor(s.bank);if(n>0){s.money+=n;s.earned+=n;s.bank=0;taskEvent('collected',1);render();notify('🏦 Пассивный доход собран: +'+fmt(n)+' ₽ · баланс: '+fmt(s.money)+' ₽');}else notify('🏦 Пока нечего собирать. Пассивный доход: '+fmt(incomeRate())+' ₽ в минуту.');}
 function maxUpgradeLevel(){return (s.business+1)*5}
 function price(u){return s.isOwner?0:Math.floor(u.base*3*Math.pow(1.85,s.up[u.id]))}
 function buy(id){
 let u=upgrades.find(x=>x.id===id);if(!u)return;
 if(s.up[id]>=maxUpgradeLevel()){notify('🔒 Достигнут предел прокачки: '+maxUpgradeLevel()+' уровень. Сначала улучши ресторан!');return}
 let p=price(u);if(!s.isOwner&&s.money<p)return;
-const beforeIncome=incomeRate(),beforeOrder=orderValue(),experience=xpGain(10);if(!s.isOwner){s.money-=p;s.spent+=p;}s.up[id]++;s.xp+=experience;check();render();gameFX('upgrades','🛠️ Улучшение куплено','reward');notify('🛠️ '+(s.isOwner?'Бесплатно улучшено: ':'Куплено: ')+u.name+(s.isOwner?'':' · потрачено −'+fmt(p)+' ₽')+' · уровень: '+s.up[id]+' · стоимость заказа: '+fmt(beforeOrder)+' → '+fmt(orderValue())+' ₽ · доход в минуту: '+fmt(beforeIncome)+' → '+fmt(incomeRate())+' ₽ · опыт: +'+experience)
+const beforeIncome=incomeRate(),beforeOrder=orderValue(),experience=xpGain(10);if(!s.isOwner){s.money-=p;s.spent+=p;}s.up[id]++;s.xp+=experience;taskEvent('upgrades',1);check();render();gameFX('upgrades','🛠️ Улучшение куплено','reward');notify('🛠️ '+(s.isOwner?'Бесплатно улучшено: ':'Куплено: ')+u.name+(s.isOwner?'':' · потрачено −'+fmt(p)+' ₽')+' · уровень: '+s.up[id]+' · стоимость заказа: '+fmt(beforeOrder)+' → '+fmt(orderValue())+' ₽ · доход в минуту: '+fmt(beforeIncome)+' → '+fmt(incomeRate())+' ₽ · опыт: +'+experience)
 }
 function buyBusiness(){
 let next=s.business+1;if(next>=businesses.length)return;
 let b=businesses[next];if(!s.isOwner&&s.money<b.cost)return;
-const oldIncome=incomeRate(),experience=xpGain(40);if(!s.isOwner){s.money-=b.cost;s.spent+=b.cost;}s.business++;s.rep+=12;s.xp+=experience;check();render();gameFX('business','🏢 Новый ресторан!','reward');celebration();notify('🏢 Открыт новый ресторан: '+b.name+(s.isOwner?' · бесплатно':' · потрачено −'+fmt(b.cost)+' ₽')+' · доход в минуту: '+fmt(oldIncome)+' → '+fmt(incomeRate())+' ₽ · репутация: +12 · опыт: +'+experience)
+const oldIncome=incomeRate(),experience=xpGain(40);if(!s.isOwner){s.money-=b.cost;s.spent+=b.cost;}s.business++;s.rep+=12;s.xp+=experience;taskEvent('rep',12);check();render();gameFX('business','🏢 Новый ресторан!','reward');celebration();notify('🏢 Открыт новый ресторан: '+b.name+(s.isOwner?' · бесплатно':' · потрачено −'+fmt(b.cost)+' ₽')+' · доход в минуту: '+fmt(oldIncome)+' → '+fmt(incomeRate())+' ₽ · репутация: +12 · опыт: +'+experience)
 }
 
 function check(){
@@ -708,6 +710,49 @@ function senatorTalk(){
  if(s.level>=10&&s.rep>=100)msg='Ты уже опытный владелец. Сосредоточься на росте пассивного дохода и соревновании в общем рейтинге. Следующая цель — обойти конкурентов по очкам.';
  $('senatorMessage').textContent='📊 Мой анализ: '+msg;
 }
+
+const DAILY_TASK_LIMIT=20;
+const TASK_TEMPLATES=[
+{type:'orders',title:'Прими {n} заказов',base:8},{type:'orders',title:'Обслужи {n} гостей',base:12},{type:'orders',title:'Выполни {n} заказов',base:16},
+{type:'earned',title:'Заработай {n} на заказах',base:700},{type:'earned',title:'Получи выручку {n}',base:1200},
+{type:'collected',title:'Забери пассивный доход {n} раз',base:1},{type:'collected',title:'Собери накопленный доход {n} раз',base:2},
+{type:'upgrades',title:'Купи {n} улучшения',base:1},{type:'upgrades',title:'Приобрети {n} улучшения',base:2},
+{type:'rep',title:'Получи {n} очков репутации',base:8},{type:'rep',title:'Подними репутацию на {n}',base:12},
+{type:'orders',title:'Обслужи ещё {n} гостей',base:20},{type:'earned',title:'Пополнить кассу на {n} заказами',base:1800},
+{type:'collected',title:'Забери пассивный доход {n} раз',base:3},{type:'upgrades',title:'Установи {n} улучшение',base:1},
+{type:'orders',title:'Выполни {n} заказов для гостей',base:30},{type:'rep',title:'Заработай {n} репутации',base:18},
+{type:'earned',title:'Заработай за смену {n}',base:3000},{type:'collected',title:'Собери доход ресторана {n} раз',base:4},
+{type:'orders',title:'Прими {n} новых заказов',base:40}
+];
+function taskTarget(t){return Math.max(1,Math.round(t.base*(1+Math.min(1.5,(s.level-1)*.025))))}
+function createDailyTasks(){
+ const pool=TASK_TEMPLATES.map((t,i)=>{const target=taskTarget(t);return{id:localDayKey()+'_'+i,title:t.title.replace('{n}',t.type==='earned'?fmt(target):target),type:t.type,target,progress:0,reward:Math.round((180+s.level*35)*(1+(i%4)*.12)),xp:Math.round(12+s.level*2)}});
+ for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+ s.dailyTasks=pool.slice(0,3);s.dailyTaskQueue=pool.slice(3);s.dailyTaskDay=localDayKey();s.dailyTaskDone=0;save();
+}
+function ensureDailyTasks(){if(s.dailyTaskDay!==localDayKey()||!Array.isArray(s.dailyTasks)){createDailyTasks();}if(!Array.isArray(s.dailyTaskQueue))s.dailyTaskQueue=[];}
+function taskEvent(type,amount=1){
+ if(!amount)return;ensureDailyTasks();
+ for(const task of [...s.dailyTasks]){
+  if(task.type!==type||task.progress>=task.target)continue;
+  task.progress=Math.min(task.target,task.progress+amount);
+  if(task.progress>=task.target){
+   s.money+=task.reward;s.earned+=task.reward;s.xp+=xpGain(task.xp);s.dailyTaskDone++;
+   notify('🎯 Задание выполнено: '+task.title+' · награда '+fmt(task.reward)+' и опыт +'+task.xp);
+   gameFX('personalTasksPanel','+'+fmt(task.reward),'reward');
+   if(s.dailyTaskDone<DAILY_TASK_LIMIT&&s.dailyTaskQueue.length)s.dailyTasks.push(s.dailyTaskQueue.shift());
+   s.dailyTasks=s.dailyTasks.filter(x=>x.progress<x.target);check();
+  }
+ }
+ save();renderDailyTasks();
+}
+function renderDailyTasks(){
+ const box=$('personalTasks');if(!box)return;ensureDailyTasks();
+ $('taskSummary').textContent='Выполнено сегодня: '+s.dailyTaskDone+' из '+DAILY_TASK_LIMIT+'. Активных заданий: '+s.dailyTasks.length+'. За каждое задание получаешь деньги и опыт.';
+ if(s.dailyTaskDone>=DAILY_TASK_LIMIT){box.innerHTML='<div class="notice">🏆 Все 20 заданий на сегодня выполнены! Новые задания появятся завтра.</div>';return}
+ box.innerHTML=s.dailyTasks.map(t=>'<div class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+t.title+'</b><b class="gold" style="white-space:nowrap">'+fmt(t.reward)+'</b></div><div class="progress"><div style="width:'+Math.min(100,t.progress/t.target*100)+'%"></div></div><p>Прогресс: '+Math.min(t.progress,t.target)+' / '+t.target+' · Награда: '+fmt(t.reward)+' + '+t.xp+' опыта</p></div>').join('')||'<p class="muted">На сегодня все задания выполнены.</p>';
+}
+
 function senatorTask(){
  const next=businesses[s.business+1];let task;
  if(s.orders<10)task={title:'Выполни 10 заказов',done:s.orders,goal:10,reward:'Закрепишь старт и получишь опыт за обычную игру.'};
@@ -718,6 +763,7 @@ function senatorTask(){
  senatorMetrics();
 }
 function render(){
+renderDailyTasks();
 $('money').textContent=fmt(s.money);$('level').textContent=s.level;if($('orders'))$('orders').textContent=s.orders;$('xptext').textContent=s.xp+' / '+xpNeed();$('xpbar').style.width=(s.xp/xpNeed()*100)+'%';
 $('rank').textContent=s.level>=20?'Легенда':s.level>=10?'Управляющий':s.level>=5?'Шеф':'Новичок';
 $('reward').textContent=fmt(Math.floor(orderValue()*(s.vip?1.5:1)));$('income').textContent=fmt(incomeRate())+'/мин';$('rep').textContent=s.rep;
