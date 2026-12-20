@@ -658,7 +658,7 @@ const todayKey=localDayKey(),gap=dayGap(s.lastDaily,todayKey),claimedToday=s.las
 $('daily').disabled=claimedToday;
 $('daily').textContent=claimedToday?'Награда получена':'Забрать бонус · '+fmt(dailyRewardFor(nextDay));
 $('dailyInfo').textContent=claimedToday?'✅ Сегодня получен бонус за '+s.dailyStreak+'-й день из 7. Завтра: день '+(s.dailyStreak>=7?1:s.dailyStreak+1)+'.':(gap>1&&s.lastDaily?'⚠️ Серия прервана. Начинай заново с первого дня. ':'🔥 Следующий бонус: день '+nextDay+' из 7. ')+(s.lastDaily?'До седьмого дня осталось '+(7-nextDay)+' заход(ов).':'Собирай награду каждый день подряд, чтобы увеличить её.');
-$('dailyProgress').style.width=((claimedToday?Math.max(1,s.dailyStreak):Math.max(0,nextDay-1))/7*100)+'%';
+$('dailyProgress').style.width=((claimedToday?Math.max(1,s.dailyStreak):nextDay)/7*100)+'%';
 $('profiledata').innerHTML=`Уровень: ${s.level}<br>Всего заказов: ${s.orders}<br>Заработано: ${fmt(s.earned)}<br>Потрачено: ${fmt(s.spent)}<br>Репутация: ${s.rep}<br>Улучшений: ${Object.values(s.up).reduce((a,b)=>a+b,0)}`;
 $('achievements').innerHTML=s.ach.length?s.ach.map(x=>'🏆 '+({first:'Первый заказ',hundred:'100 заказов',rich:'Первые 10 000 ₽',boss:'Владелец десятого уровня'}[x])).join('<br>'):'Пока нет достижений.';
 save();showMilestoneReward()
