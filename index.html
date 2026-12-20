@@ -441,6 +441,8 @@ html,body{overscroll-behavior:none}
 const $=id=>document.getElementById(id);
 const defaults=()=>({vip:false,autoClicker:false,autoClickerEnabled:false,serverCredits:0,money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,dailyStreak:0,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[],milestoneClaims:[],perks:{order:0,income:0,xp:0},eventSeen:[]});
 let s=defaults();
+let startupLocalSnapshot='';
+try{startupLocalSnapshot=localStorage.getItem('smena_legacy_v2')||''}catch(e){}
 const upgrades=[
 {id:'cook',name:'👨‍🍳 Мастерство повара',desc:'Постепенно увеличивает оплату за каждый заказ.',base:180,effect:'Больше денег за заказ'}, 
 {id:'staff',name:'🧑‍🍳 Дополнительный персонал',desc:'Команда приносит стабильный пассивный доход.',base:260,effect:'Доход каждую минуту'}, 
@@ -454,25 +456,65 @@ const businesses=[
 {name:'Премиум-ресторан',cost:160000},
 {name:'Ресторанная сеть',cost:800000}
 ];
-function save(){s.last=Date.now();try{localStorage.setItem('smena_legacy_v2',JSON.stringify(s))}catch(e){console.warn('Не удалось сохранить прогресс:',e)}}
-function load(){
-try{
-let d=JSON.parse(localStorage.getItem('smena_legacy_v2'));
-if(d&&typeof d==='object'){
-let base=defaults();
-s={...base,...d,vip:d.vip===true,up:{...base.up,...(d.up&&typeof d.up==='object'?d.up:{})},perks:{...base.perks,...(d.perks&&typeof d.perks==='object'?d.perks:{})},milestoneClaims:Array.isArray(d.milestoneClaims)?d.milestoneClaims:[],ach:Array.isArray(d.ach)?d.ach:[]};
-s.eventSeen=Array.isArray(d.eventSeen)?d.eventSeen.slice(-10000):[];
-['money','xp','level','orders','rep','earned','spent','last','bank','day','business','serverCredits'].forEach(k=>{let v=Number(s[k]);s[k]=Number.isFinite(v)?Math.max(0,v):base[k]});
-Object.keys(base.up).forEach(k=>{let v=Number(s.up[k]);s.up[k]=Number.isFinite(v)?Math.floor(Math.max(0,v)):0});
-s.level=Math.max(1,Math.floor(s.level));s.orders=Math.floor(s.orders);s.business=Math.min(businesses.length-1,Math.floor(s.business));s.lastDaily=typeof s.lastDaily==='string'?s.lastDaily:0;
-if(s.lastDaily&&/^\d{4}-\d{2}-\d{2}$/.test(s.lastDaily)===false){const oldDate=new Date(s.lastDaily);s.lastDaily=Number.isNaN(oldDate.getTime())?0:localDayKey(oldDate);}
-s.dailyStreak=Math.max(0,Math.min(7,Math.floor(Number(s.dailyStreak)||0)));
+function applySavedData(d){
+ if(!d||typeof d!=='object')return false;
+ const base=defaults();
+ s={...base,...d,vip:d.vip===true,up:{...base.up,...(d.up&&typeof d.up==='object'?d.up:{})},perks:{...base.perks,...(d.perks&&typeof d.perks==='object'?d.perks:{})},milestoneClaims:Array.isArray(d.milestoneClaims)?d.milestoneClaims:[],ach:Array.isArray(d.ach)?d.ach:[]};
+ s.eventSeen=Array.isArray(d.eventSeen)?d.eventSeen.slice(-10000):[];
+ ['money','xp','level','orders','rep','earned','spent','last','bank','day','business','serverCredits'].forEach(k=>{let v=Number(s[k]);s[k]=Number.isFinite(v)?Math.max(0,v):base[k]});
+ Object.keys(base.up).forEach(k=>{let v=Number(s.up[k]);s.up[k]=Number.isFinite(v)?Math.floor(Math.max(0,v)):0});
+ s.level=Math.max(1,Math.floor(s.level));s.orders=Math.floor(s.orders);s.business=Math.min(businesses.length-1,Math.floor(s.business));s.lastDaily=typeof s.lastDaily==='string'?s.lastDaily:0;
+ if(s.lastDaily&&/^\\d{4}-\\d{2}-\\d{2}$/.test(s.lastDaily)===false){const oldDate=new Date(s.lastDaily);s.lastDaily=Number.isNaN(oldDate.getTime())?0:localDayKey(oldDate);}
+ s.dailyStreak=Math.max(0,Math.min(7,Math.floor(Number(s.dailyStreak)||0)));
+ return true;
 }
-}catch(e){s=defaults()}
-if(!s.pendingMilestone){for(let m=5;m<=s.level;m+=5){if(!s.milestoneClaims.includes(m)){s.pendingMilestone=m;break}}}
-let elapsed=Math.max(0,Date.now()-(Number.isFinite(s.last)?s.last:Date.now())),minutes=Math.min(elapsed/60000,10080),gain=Math.floor(minutes*incomeRate());
-s.bank+=gain;s.last=Date.now();
-if(gain>0){$('offline').style.display='block';$('offline').textContent='⏳ Пока тебя не было, ресторан заработал '+fmt(gain)+'!'}
+let cloudProgressReady=false;
+let cloudProgressBusy=false;
+function save(){
+ s.last=Date.now();
+ try{localStorage.setItem('smena_legacy_v2',JSON.stringify(s))}catch(e){console.warn('Не удалось сохранить локальный прогресс:',e)}
+ if(cloudProgressReady)saveCloudProgress();
+}
+function saveCloudProgress(){
+ const cloud=window.Telegram?.WebApp?.CloudStorage;
+ if(!cloud||cloudProgressBusy)return;
+ cloudProgressBusy=true;
+ const payload={...s,eventSeen:Array.isArray(s.eventSeen)?s.eventSeen.slice(-100):[]};
+ const value=JSON.stringify(payload);
+ if(value.length>4000){delete payload.eventSeen}
+ cloud.setItem('smena_legacy_v2',JSON.stringify(payload),err=>{
+  cloudProgressBusy=false;
+  if(err)console.warn('Не удалось сохранить прогресс в Telegram CloudStorage:',err);
+ });
+}
+function finishLoadedProgress(){
+ let elapsed=Math.max(0,Date.now()-(Number.isFinite(s.last)?s.last:Date.now())),minutes=Math.min(elapsed/60000,10080),gain=Math.floor(minutes*incomeRate());
+ s.bank+=gain;s.last=Date.now();
+ if(gain>0){$('offline').style.display='block';$('offline').textContent='⏳ Пока тебя не было, ресторан заработал '+fmt(gain)+'!'}
+}
+function load(){
+ try{const d=JSON.parse(localStorage.getItem('smena_legacy_v2'));applySavedData(d)}catch(e){s=defaults()}
+ if(!s.pendingMilestone){for(let m=5;m<=s.level;m+=5){if(!s.milestoneClaims.includes(m)){s.pendingMilestone=m;break}}}
+ finishLoadedProgress();
+}
+function syncCloudProgress(){
+ const cloud=window.Telegram?.WebApp?.CloudStorage;
+ if(!cloud){console.warn('Telegram CloudStorage недоступен; используется локальное сохранение.');return}
+ let localSavedAt=0;
+ try{const local=JSON.parse(startupLocalSnapshot||'null');localSavedAt=Number(local?.last)||0}catch(e){}
+ cloud.getItem('smena_legacy_v2',(err,value)=>{
+  if(err){console.warn('Не удалось прочитать Telegram CloudStorage:',err);return}
+  if(value){
+   try{
+    const remote=JSON.parse(value),remoteSavedAt=Number(remote?.last)||0;
+    if(remoteSavedAt>localSavedAt&&applySavedData(remote)){
+     if(!s.pendingMilestone){for(let m=5;m<=s.level;m+=5){if(!s.milestoneClaims.includes(m)){s.pendingMilestone=m;break}}}
+     finishLoadedProgress();render();
+    }else{cloudProgressReady=true;saveCloudProgress()}
+   }catch(e){console.warn('Облачное сохранение повреждено:',e);cloudProgressReady=true;saveCloudProgress()}
+  }else{cloudProgressReady=true;saveCloudProgress()}
+  cloudProgressReady=true;
+ });
 }
 function fmt(n){return Math.floor(n).toLocaleString('ru-RU')+' ₽'}
 function incomeRate(){return Math.floor((s.up.staff*3+s.up.kitchen*1+s.business*8)*(s.vip?1.5:1)*(1+(s.perks?.income||0)*0.1))}
@@ -807,7 +849,7 @@ document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id
 if(b.dataset.tab==='leaderboard')loadLeaderboard();
 if(b.dataset.tab==='battle')loadBattle();
 });
-load();check();render();syncWallet();
+load();check();render();syncCloudProgress();syncWallet();
 setInterval(()=>{s.bank+=incomeRate()/60;if(s.autoClicker&&s.autoClickerEnabled&&s.autoClickerTick!==Math.floor(Date.now()/3000)){s.autoClickerTick=Math.floor(Date.now()/3000);completeOrder(true)}else render()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){let now=Date.now();s.bank+=Math.max(0,(now-s.last)/60000)*incomeRate();s.last=now;render()}else save()});
 window.addEventListener('beforeunload',save);
