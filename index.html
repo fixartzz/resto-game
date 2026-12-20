@@ -478,7 +478,7 @@ function save(){
 }
 function saveCloudProgress(){
  const cloud=window.Telegram?.WebApp?.CloudStorage;
- if(!cloud)return;
+ if(!cloud||typeof cloud.setItem!=='function')return;
  cloudProgressDirty=true;
  if(cloudProgressBusy)return;
  cloudProgressBusy=true;
@@ -504,10 +504,10 @@ function load(){
 }
 function syncCloudProgress(){
  const cloud=window.Telegram?.WebApp?.CloudStorage;
- if(!cloud){console.warn('Telegram CloudStorage недоступен; используется локальное сохранение.');return}
+ if(!cloud||typeof cloud.getItem!=='function'){console.warn('Telegram CloudStorage недоступен; используется локальное сохранение.');cloudProgressReady=true;return}
  let localSavedAt=0;
  try{const local=JSON.parse(startupLocalSnapshot||'null');localSavedAt=Number(local?.last)||0}catch(e){}
- cloud.getItem('smena_legacy_v2',(err,value)=>{
+ try{cloud.getItem('smena_legacy_v2',(err,value)=>{
   if(err){console.warn('Не удалось прочитать Telegram CloudStorage:',err);return}
   if(value){
    try{
@@ -598,11 +598,11 @@ function openRandomEvent(){
  $('eventText').textContent=activeEvent.text;
  $('eventPrompt').textContent='СЕНАТОР ждёт твоего решения. Выбери один из двух вариантов:';
  $('eventChoices').style.display='block';$('eventResult').style.display='none';
- $('eventChoices').innerHTML=activeEvent.choices.map((x,i)=>'<button class="event-choice" onclick="resolveRandomEvent('+i+')"><b>Вариант '+(i+1)+'</b><br>'+x.label+'</button>').join('');
+ $('eventChoices').innerHTML=activeEvent.choices.map((x,i)=>'<button type="button" class="event-choice" onclick="window.resolveRandomEvent('+i+')"><b>Вариант '+(i+1)+'</b><br>'+x.label+'</button>').join('');
  $('eventShade').style.display='flex';
 }
 function closeEventResult(){$('eventShade').style.display='none';$('eventChoices').style.display='block';$('eventResult').style.display='none';$('eventPrompt').textContent='СЕНАТОР ждёт твоего решения:';completeOrder();}
-function resolveRandomEvent(index){
+window.resolveRandomEvent=function(index){
  if(!activeEvent)return;const choice=activeEvent.choices[index];if(!choice)return;
  const success=Math.random()<choice.chance;let moneyChange=0,repChange=0;
  if(success){moneyChange=choice.bonus;s.money+=moneyChange;s.earned+=moneyChange;repChange=3;s.rep+=repChange;}
