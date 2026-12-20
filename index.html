@@ -322,7 +322,7 @@ footer{color:#a7a3d2}
 .hero .tap-button{display:flex}
 html,body{overscroll-behavior:none}
 
-</style>
+\n.senator-panel{background:radial-gradient(circle at 100% 0%,#7942a744,transparent 42%),linear-gradient(145deg,#28245d,#19183d 75%);border:1px solid #9a7ce0;box-shadow:0 8px 24px #08051f88}.senator-head{display:flex;align-items:center;gap:10px}.senator-avatar{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:13px;background:linear-gradient(145deg,#ffe27b,#ff7caa);font-size:25px}.senator-head b{display:block;color:#ffe27b;font-size:12px;letter-spacing:.4px}.senator-head small{display:block;margin-top:4px;color:#c9c4ef;font-size:10px}.senator-live{margin-left:auto;color:#75f0c4;font-size:8px;font-weight:900;white-space:nowrap}.senator-message{margin:13px 0;padding:12px;border-radius:11px;background:#11112b99;border:1px solid #6155a0;color:#f5edff;font-size:13px;line-height:1.55}.senator-metrics{display:flex;gap:6px;flex-wrap:wrap}.senator-metrics span{padding:6px 8px;border-radius:8px;background:#393269;color:#e8ddff;font-size:10px}.senator-button{margin-top:12px}\n</style>
 </head>
 <body>
 <header><div><h1>СЕНАТ <span class="gold">ОБЩЕПИТА</span></h1><small>Твоя ресторанная империя</small></div><div>🍽️ <b id="rank">Новичок</b></div></header>
@@ -372,6 +372,13 @@ html,body{overscroll-behavior:none}
 <button class="location" onclick="document.querySelector('[data-tab=donate]').click()"><span class="loc-icon">🏦</span><b>Банк</b><small>Поддержка и история покупок</small></button>
 </div>
 <div class="panel"><b>📢 Новости ресторана</b><p id="news" class="muted">Новый день. Первый заказ уже ждёт!</p></div>
+<div class="panel senator-panel" id="senatorPanel">
+ <div class="senator-head"><span class="senator-avatar">🧠</span><div><b>СЕНАТОР · ИИ-УПРАВЛЯЮЩИЙ</b><small>Твой личный советник по развитию ресторана</small></div><span class="senator-live">НА СВЯЗИ</span></div>
+ <div id="senatorMessage" class="senator-message">Приветствую, владелец. Я изучу показатели твоего ресторана и подскажу следующий выгодный шаг.</div>
+ <div class="senator-metrics" id="senatorMetrics"></div>
+ <button class="wide senator-button" onclick="senatorTalk()">🧠 Получить совет</button>
+ <button class="secondary wide" onclick="senatorTask()">🎯 Получить персональное задание</button>
+</div>
 <div class="panel"><b>🎁 Ежедневная награда</b><p class="muted">Заходи каждый день и получай бонус.</p><button class="wide" id="daily" onclick="daily()">Получить награду</button></div>
 </section>
 <section id="shop" class="screen">
@@ -539,11 +546,42 @@ function daily(){
 let today=new Date().toDateString();if(s.lastDaily===today)return;
 let bonus=200+s.level*50;s.money+=bonus;s.earned+=bonus;s.lastDaily=today;render();notify('🎁 Ежедневный бонус: деньги +'+fmt(bonus)+' · баланс '+fmt(s.money))
 }
+function senatorMetrics(){
+ const box=$('senatorMetrics');if(!box)return;
+ box.innerHTML='<span>💰 '+fmt(s.money)+'</span><span>⭐ Ур. '+s.level+'</span><span>📈 '+fmt(incomeRate())+'/мин</span><span>❤️ Репутация '+s.rep+'</span><span>🍽️ Заказов '+s.orders+'</span>';
+}
+function senatorTalk(){
+ senatorMetrics();
+ let msg='';
+ const next=businesses[s.business+1];
+ const costs=upgrades.map(u=>({u,c:price(u)})).filter(x=>x.c<=s.money).sort((a,b)=>a.c-b.c);
+ if(s.orders<10) msg='Сейчас главная задача — набрать обороты. Принимай заказы и не трать деньги на всё подряд. Сначала накопи на первое полезное улучшение.';
+ else if(next&&s.money>=next.cost) msg='У тебя достаточно средств для нового этапа бизнеса: «'+next.name+'». Покупка увеличит пассивный доход и репутацию. Я бы перешёл на следующий уровень.';
+ else if(!incomeRate()&&s.up.staff===0&&s.up.kitchen===0) msg='У тебя почти нет пассивного дохода. Приоритет — персонал или оборудование. Тогда ресторан будет зарабатывать, пока ты занимаешься другими делами.';
+ else if(s.rep<20) msg='Репутация пока слабая. Развивай рекламу и регулярно выполняй заказы. Репутация помогает увеличивать ценность каждого заказа.';
+ else if(s.money<Math.max(180,Math.min(...upgrades.map(u=>price(u))))) msg='Касса пока скромная. Не покупай улучшения на последние деньги: собери запас, затем вложись в персонал или кухню.';
+ else if(costs.length){
+  const best=costs.sort((a,b)=>((b.u.id==='staff'?3:b.u.id==='kitchen'?1:b.u.id==='cook'?7:0)/b.c)-((a.u.id==='staff'?3:a.u.id==='kitchen'?1:a.u.id==='cook'?7:0)/a.c))[0];
+  msg='Я проверил доступные вложения. Сейчас можно купить «'+best.u.name+'» за '+fmt(best.c)+'. '+best.u.desc+' После покупки оставь резерв на следующий шаг.';
+ }else msg='Бизнес развивается стабильно. Продолжай выполнять заказы, копи на следующий бизнес и следи за балансом. Не забывай забирать накопленный доход.';
+ if(s.level>=10&&s.rep>=100)msg='Ты уже опытный владелец. Сосредоточься на росте пассивного дохода и соревновании в общем рейтинге. Следующая цель — обойти конкурентов по очкам.';
+ $('senatorMessage').textContent='📊 Мой анализ: '+msg;
+}
+function senatorTask(){
+ const next=businesses[s.business+1];let task;
+ if(s.orders<10)task={title:'Выполни 10 заказов',done:s.orders,goal:10,reward:'Закрепишь старт и получишь опыт за обычную игру.'};
+ else if(s.rep<25)task={title:'Подними репутацию до 25',done:s.rep,goal:25,reward:'Повышай репутацию рекламой и заказами.'};
+ else if(next&&s.money<next.cost)task={title:'Накопи на «'+next.name+'»',done:s.money,goal:next.cost,reward:'Следующий уровень бизнеса увеличит пассивный доход.'};
+ else task={title:'Дойди до '+(s.orders+50)+' заказов',done:s.orders,goal:s.orders+50,reward:'Стабильный поток заказов укрепит ресторан.'};
+ $('senatorMessage').textContent='🎯 Задание управляющего: '+task.title+'. Прогресс: '+fmt(task.done)+' / '+fmt(task.goal)+'. '+task.reward;
+ senatorMetrics();
+}
 function render(){
 $('money').textContent=fmt(s.money);$('level').textContent=s.level;$('orders').textContent=s.orders;$('xptext').textContent=s.xp+' / '+xpNeed();$('xpbar').style.width=(s.xp/xpNeed()*100)+'%';
 $('rank').textContent=s.level>=20?'Легенда':s.level>=10?'Управляющий':s.level>=5?'Шеф':'Новичок';
 $('reward').textContent=fmt(Math.floor(orderValue()*(s.vip?1.5:1)));$('income').textContent=fmt(incomeRate())+'/мин';$('rep').textContent=s.rep;
 $('restaurant').textContent=businesses[s.business].name;
+senatorMetrics();
 if($('homeAutoStatus')){$('homeAutoStatus').textContent=!s.autoClicker?'Покупка навсегда за 500 ⭐. Автоматически выполняет заказ каждые 3 секунды, пока игра открыта.':(s.autoClickerEnabled?'Работает: автоматически выполняет заказ каждые 3 секунды.':'Куплен навсегда, но сейчас выключен.');$('homeAutoButton').textContent=!s.autoClicker?'Купить · 500 ⭐':(s.autoClickerEnabled?'Выключить':'Включить');$('homeAutoButton').className=s.autoClickerEnabled?'':'secondary'}
 $('checkpayment').style.display=localStorage.getItem('smena_pending_order')?'block':'none';
 $('vipbuy').disabled=!!s.vip;$('vipbuy').textContent=s.vip?'Куплено':'Купить';if($('autobuy')){$('autobuy').disabled=!!s.autoClicker;$('autobuy').textContent=s.autoClicker?'Куплено':'Купить';$('autotoggle').disabled=!s.autoClicker;$('autotoggle').textContent=s.autoClickerEnabled?'Выключить':'Включить';$('autostatus').textContent=s.autoClicker?(s.autoClickerEnabled?'Автокликер работает: заказ каждые 3 секунды.':'Автокликер куплен, но выключен.'):'Сначала приобрети автокликер.'}
