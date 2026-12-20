@@ -692,7 +692,7 @@ function senatorTask(){
  senatorMetrics();
 }
 function render(){
-$('money').textContent=fmt(s.money);$('level').textContent=s.level;$('orders').textContent=s.orders;$('xptext').textContent=s.xp+' / '+xpNeed();$('xpbar').style.width=(s.xp/xpNeed()*100)+'%';
+$('money').textContent=fmt(s.money);$('level').textContent=s.level;if($('orders'))$('orders').textContent=s.orders;$('xptext').textContent=s.xp+' / '+xpNeed();$('xpbar').style.width=(s.xp/xpNeed()*100)+'%';
 $('rank').textContent=s.level>=20?'Легенда':s.level>=10?'Управляющий':s.level>=5?'Шеф':'Новичок';
 $('reward').textContent=fmt(Math.floor(orderValue()*(s.vip?1.5:1)));$('income').textContent=fmt(incomeRate())+'/мин';$('rep').textContent=s.rep;
 $('restaurant').textContent=businesses[s.business].name;
