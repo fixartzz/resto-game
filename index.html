@@ -431,9 +431,9 @@ html,body{overscroll-behavior:none}
 </section>
 <section id="donate" class="screen">
 <div class="panel"><h3>💎 Поддержать ресторан</h3><p class="muted">Покупки проходят через Telegram Stars. Это необязательно: игру можно пройти бесплатно.</p>
-<div class="item"><div><b>🥉 Стартовый капитал</b><p>3 000 игровых рублей</p><small>25 ⭐</small></div><button onclick="buyStars('starter')">Купить</button></div>
-<div class="item"><div><b>🥈 Профессиональный капитал</b><p>15 000 игровых рублей</p><small>100 ⭐</small></div><button onclick="buyStars('pro')">Купить</button></div>
-<div class="item"><div><b>🥇 Капитал империи</b><p>50 000 игровых рублей</p><small>250 ⭐</small></div><button onclick="buyStars('empire')">Купить</button></div>
+<div class="item"><div><b>🥉 Стартовый капитал</b><p>27 000 игровых рублей</p><small>25 ⭐</small></div><button onclick="buyStars('starter')">Купить</button></div>
+<div class="item"><div><b>🥈 Профессиональный капитал</b><p>135 000 игровых рублей</p><small>100 ⭐</small></div><button onclick="buyStars('pro')">Купить</button></div>
+<div class="item"><div><b>🥇 Капитал империи</b><p>450 000 игровых рублей</p><small>250 ⭐</small></div><button onclick="buyStars('empire')">Купить</button></div>
 <div class="item"><div><b>👑 VIP навсегда</b><p>Постоянно +50% к доходу от заказов и бизнеса</p><small>350 ⭐</small></div><button id="vipbuy" onclick="buyStars('vip')" ${s.vip?'disabled':''}>${s.vip?'Куплено':'Купить'}</button></div>
 <div class="item"><div><b>🤖 Денежный автокликер</b><p>Автоматически выполняет заказы каждые 3 секунды. Работает, пока игра открыта.</p><small>500 ⭐ · Навсегда</small></div><button id="autobuy" onclick="buyStars('autoclicker')">${s.autoClicker?'Куплено':'Купить'}</button></div>
 <div class="item"><div><b>⚙️ Управление автокликером</b><p id="autostatus">${s.autoClicker?'Можно включить автоматические заказы.':'Сначала приобрети автокликер.'}</p><button class="secondary" id="autotoggle" onclick="toggleAutoClicker()" ${s.autoClicker?'':'disabled'}>${s.autoClickerEnabled?'Выключить':'Включить'}</button></div></div>
