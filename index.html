@@ -354,7 +354,7 @@ html,body{overscroll-behavior:none}
 <h2 id="restaurant">Маленькая закусочная</h2>
 <p class="muted">Каждый заказ приближает тебя к ресторанной империи.</p>
 
-<button class="tap-button" onclick="makeOrder()" aria-label="Принять заказ"><span class="tap-emoji">🍽️</span><strong>ТАП!</strong><small>ПРИНЯТЬ ЗАКАЗ</small></button>
+<button type="button" id="tapButton" class="tap-button" aria-label="Принять заказ"><span class="tap-emoji">🍽️</span><strong>ТАП!</strong><small>ПРИНЯТЬ ЗАКАЗ</small></button>
 <button class="secondary wide" onclick="collect()">💰 Забрать накопленный доход</button>
 </div>
 <div class="panel" id="homeAutoPanel">
@@ -856,6 +856,15 @@ document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id
 if(b.dataset.tab==='leaderboard')loadLeaderboard();
 if(b.dataset.tab==='battle')loadBattle();
 });
+// Надёжный обработчик тапа для Telegram WebView на iOS
+const tapButton=$('tapButton');
+if(tapButton){
+ tapButton.addEventListener('click',function(event){
+  event.preventDefault();
+  try{makeOrder()}
+  catch(error){console.error('Ошибка тапа:',error);notify('Не удалось принять заказ. Обнови игру и попробуй снова.')}
+ },{passive:false});
+}
 load();check();render();syncCloudProgress();syncWallet();
 setInterval(()=>{s.bank+=incomeRate()/60;if(s.autoClicker&&s.autoClickerEnabled&&s.autoClickerTick!==Math.floor(Date.now()/3000)){s.autoClickerTick=Math.floor(Date.now()/3000);completeOrder(true)}else render()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){let now=Date.now();s.bank+=Math.max(0,(now-s.last)/60000)*incomeRate();s.last=now;render()}else save()});
