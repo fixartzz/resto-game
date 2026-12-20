@@ -447,7 +447,7 @@ html,body{overscroll-behavior:none}
 <footer>СЕНАТ ОБЩЕПИТА • Версия 3.0</footer>
 <script>
 const $=id=>document.getElementById(id);
-const defaults=()=>({vip:false,autoClicker:false,autoClickerEnabled:false,serverCredits:0,money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[],milestoneClaims:[],perks:{order:0,income:0,xp:0}});
+const defaults=()=>({vip:false,autoClicker:false,autoClickerEnabled:false,serverCredits:0,money:150,xp:0,level:1,orders:0,rep:0,earned:0,spent:0,last:Date.now(),bank:0,day:0,lastDaily:0,up:{cook:0,staff:0,kitchen:0,ads:0},business:0,ach:[],milestoneClaims:[],perks:{order:0,income:0,xp:0},eventSeen:[]});
 let s=defaults();
 const upgrades=[
 {id:'cook',name:'👨‍🍳 Мастерство повара',desc:'Постепенно увеличивает оплату за каждый заказ.',base:180,effect:'Больше денег за заказ'}, 
@@ -469,6 +469,7 @@ let d=JSON.parse(localStorage.getItem('smena_legacy_v2'));
 if(d&&typeof d==='object'){
 let base=defaults();
 s={...base,...d,vip:d.vip===true,up:{...base.up,...(d.up&&typeof d.up==='object'?d.up:{})},perks:{...base.perks,...(d.perks&&typeof d.perks==='object'?d.perks:{})},milestoneClaims:Array.isArray(d.milestoneClaims)?d.milestoneClaims:[],ach:Array.isArray(d.ach)?d.ach:[]};
+s.eventSeen=Array.isArray(d.eventSeen)?d.eventSeen.slice(-10000):[];
 ['money','xp','level','orders','rep','earned','spent','last','bank','day','business','serverCredits'].forEach(k=>{let v=Number(s[k]);s[k]=Number.isFinite(v)?Math.max(0,v):base[k]});
 Object.keys(base.up).forEach(k=>{let v=Number(s.up[k]);s.up[k]=Number.isFinite(v)?Math.floor(Math.max(0,v)):0});
 s.level=Math.max(1,Math.floor(s.level));s.orders=Math.floor(s.orders);s.business=Math.min(businesses.length-1,Math.floor(s.business));s.lastDaily=typeof s.lastDaily==='string'?s.lastDaily:0;
@@ -487,7 +488,7 @@ function xpGain(n){return Math.floor(n*(1+(s.perks?.xp||0)*0.15))}
 let toastTimer=null;
 function notify(t){$('news').textContent=t;const box=$('actionToast');if(box){box.innerHTML='<span class="toast-title">📋 Что изменилось</span>'+String(t);box.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.classList.remove('show'),2800);}}
 function makeOrder(){
-if(s.orders>0&&s.orders%100===0){openRandomEvent();return;}
+if(Math.random()<0.01){openRandomEvent();return;}
 completeOrder();
 }
 function completeOrder(isAuto=false){
@@ -496,19 +497,82 @@ const repGain=1+Math.floor(s.up.ads/2),experience=xpGain(6);
 s.money+=v;s.earned+=v;s.orders++;s.rep+=repGain;s.xp+=experience;
 check();render();if(!isAuto)notify('🍽️ Заказ принят: деньги +'+fmt(v)+' · репутация +'+repGain+' · опыт +'+experience+' · всего заказов '+s.orders);
 }
-const randomEvents=[
-{icon:'🧾',title:'Ошибка в счёте',text:'Гость заметил лишнюю позицию в чеке. Как поступишь?',choices:[{label:'Честно вернуть деньги',good:'Гость оценил честность и оставил чаевые.',bad:'Гость всё равно недоволен, а возврат ударил по кассе.',chance:.8,bonus:180,penalty:90},{label:'Предложить десерт за счёт заведения',good:'Гость доволен и рассказал о кафе друзьям.',bad:'Десерт оказался дорогим, а гость ушёл без чаевых.',chance:.65,bonus:260,penalty:130}]},
-{icon:'🚚',title:'Задержка поставки',text:'Поставщик опаздывает. Нужно срочно решить проблему.',choices:[{label:'Купить продукты у другого поставщика',good:'Нашёл отличные продукты по выгодной цене.',bad:'Срочная закупка вышла дороже обычного.',chance:.7,bonus:220,penalty:160},{label:'Изменить меню на сегодня',good:'Гости оценили специальное меню.',bad:'Несколько гостей отказались от замен.',chance:.65,bonus:150,penalty:110}]},
-{icon:'⭐',title:'Звёздный отзыв',text:'Популярный блогер неожиданно зашёл в ресторан.',choices:[{label:'Угостить фирменным блюдом',good:'Блогер оставил отличный отзыв и привёл новых гостей!',bad:'Блогеру не понравилось блюдо. Репутация немного пострадала.',chance:.7,bonus:420,penalty:120},{label:'Предложить обычное обслуживание',good:'Блогер оценил сервис и оставил щедрые чаевые.',bad:'Блогер ушёл, не оставив чаевых.',chance:.55,bonus:300,penalty:60}]},
-{icon:'🔧',title:'Поломка на кухне',text:'Оборудование внезапно вышло из строя прямо во время смены.',choices:[{label:'Вызвать мастера',good:'Мастер быстро всё починил и дал полезный совет.',bad:'Ремонт оказался сложнее и дороже.',chance:.75,bonus:100,penalty:240},{label:'Попробовать починить самому',good:'Удалось сэкономить и быстро вернуть кухню в строй.',bad:'Стало только хуже. Пришлось платить за ремонт.',chance:.55,bonus:190,penalty:300}]},
-{icon:'🎁',title:'Щедрый гость',text:'Постоянный посетитель предлагает необычную благодарность.',choices:[{label:'Принять крупные чаевые',good:'Гость оставил щедрые чаевые!',bad:'Гость передумал и ушёл, не оставив ничего.',chance:.75,bonus:350,penalty:50},{label:'Подарить скидку на следующий визит',good:'Гость привёл друзей и сделал большой заказ.',bad:'Скидка обошлась дороже, чем ожидалось.',chance:.7,bonus:280,penalty:140}]},
-{icon:'⚠️',title:'Внезапная проверка',text:'Проверяющий просит показать документы и порядок на кухне.',choices:[{label:'Спокойно показать все документы',good:'Проверка пройдена без замечаний!',bad:'Нашли недочёт. Получи штраф и исправь его.',chance:.8,bonus:200,penalty:260},{label:'Срочно навести порядок',good:'Команда быстро устранила все замечания.',bad:'Проверяющий заметил суету и выписал штраф.',chance:.65,bonus:160,penalty:220}]}
+// 10 000 комбинаций событий: 20 ситуаций × 20 осложнений × 25 участников.
+const eventSituations=[
+['🧾','Ошибка в счёте','В чеке обнаружилась спорная позиция'],
+['🚚','Срыв поставки','Поставка продуктов задерживается'],
+['⭐','Неожиданный отзыв','В сети обсуждают твой ресторан'],
+['🔧','Поломка оборудования','На кухне отказала важная техника'],
+['🎁','Необычная благодарность','Тебе предлагают особые условия'],
+['⚠️','Проверка ресторана','Проверяющий просит объяснить ситуацию'],
+['🍽️','Большой банкет','Поступил крупный заказ на мероприятие'],
+['👨‍🍳','Спор на кухне','Команда не может договориться'],
+['📦','Новая закупка','Поставщик предлагает новую партию продуктов'],
+['📣','Рекламная возможность','Появился шанс привлечь новых гостей'],
+['💡','Новая идея меню','Шеф предлагает необычное блюдо'],
+['💳','Проблема с оплатой','Гость сообщает о спорном списании'],
+['🧹','Сбой в зале','В зале возникла неприятная ситуация'],
+['🏆','Гастрономический конкурс','Тебя пригласили представить ресторан'],
+['🌧️','Плохая погода','Поток гостей резко изменился'],
+['🤝','Предложение партнёрства','Соседний бизнес предлагает сотрудничество'],
+['🕵️','Тайный гость','Кто-то внимательно оценивает сервис'],
+['🥶','Проблема с хранением','Часть продуктов требует срочного решения'],
+['🎤','Медиа-внимание','Журналист хочет взять комментарий'],
+['🧑‍💼','Кадровый вопрос','Сотрудник просит обсудить условия']
+];
+const eventComplications=[
+'и времени на раздумья почти нет','прямо перед вечерним наплывом гостей','когда бюджет смены ограничен','после нескольких жалоб подряд','в самый загруженный день недели',
+'когда команда работает в сокращённом составе','на фоне роста цен у поставщиков','после удачной публикации о заведении','когда постоянные гости ждут привычный сервис','перед важным мероприятием',
+'при споре между кухней и залом','когда конкуренты запустили акцию','после неожиданного роста спроса','во время технических работ','когда нужно сохранить репутацию',
+'на фоне нехватки свободных столов','после смены меню','когда касса требует строгого контроля','перед закрытием смены','при неожиданном предложении инвестора'
+];
+const eventPeople=[
+'постоянный гость','новый поставщик','шеф-повар','администратор зала','курьер',
+'местный блогер','представитель конкурентов','проверяющий','организатор банкета','опытный бармен',
+'кондитер','владелец соседнего кафе','журналист','служба доставки','новый сотрудник',
+'старший официант','фермер','партнёр по бизнесу','турист','критик ресторана',
+'группа студентов','семья с детьми','корпоративный клиент','арендодатель','бывший сотрудник'
+];
+const eventActionPairs=[
+[['Вернуть деньги и извиниться',.88,90,120,'Ты сохранил доверие гостя.','Компенсация оказалась неприятной для кассы.'],['Предложить комплимент от ресторана',.66,210,150,'Гость оценил внимание и рассказал о заведении.','Гость не оценил жест, а себестоимость выросла.']],
+[['Вызвать специалиста',.82,80,190,'Проблему решили профессионально.','Работа заняла больше времени и денег.'],['Решить вопрос силами команды',.62,230,260,'Команда справилась и получила ценный опыт.','Ошибка увеличила расходы.']],
+[['Выбрать надёжный вариант',.86,100,100,'Решение укрепило доверие к ресторану.','Осторожный подход не окупился.'],['Рискнуть ради быстрого роста',.54,390,220,'Смелый ход привёл новых гостей.','Риск не оправдался.']],
+[['Вложиться в качество',.78,170,210,'Гости заметили улучшение.','Расходы оказались выше ожиданий.'],['Сэкономить и обойтись своими силами',.61,260,280,'Удалось сохранить часть бюджета.','Экономия обернулась дополнительными тратами.']],
+[['Согласовать условия письменно',.9,130,80,'Чёткие условия защитили ресторан.','Подготовка потребовала расходов.'],['Договориться быстро на месте',.58,360,170,'Быстрая договорённость принесла выгоду.','В спешке не учли важные детали.']],
+[['Сделать ставку на сервис',.8,220,130,'Гости оценили отношение и оставили хорошие отзывы.','Команда не успела выполнить всё идеально.'],['Сосредоточиться на скорости',.68,180,190,'Очередь быстро сократилась.','Некоторые гости остались недовольны.']],
+[['Проверить всё лично',.9,100,90,'Контроль помог избежать серьёзной ошибки.','Проверка отняла время и ресурсы.'],['Доверить решение старшему смены',.65,300,210,'Сотрудник проявил себя и решил вопрос.','Не хватило контроля над деталями.']],
+[['Запустить небольшую пробную акцию',.76,240,140,'Пробный запуск привлёк новых гостей.','Акция не вызвала ожидаемого интереса.'],['Сразу вложить больше средств',.48,520,330,'Большой охват дал сильный результат.','Крупные вложения не окупились.']],
+[['Сохранить текущий план',.87,110,70,'Стабильность помогла избежать лишних расходов.','Ты упустил часть возможной выгоды.'],['Изменить план прямо сейчас',.59,410,240,'Гибкость принесла дополнительную прибыль.','Перемены вызвали путаницу.']],
+[['Обсудить решение с командой',.84,160,100,'Команда поддержала решение и сработала слаженно.','Обсуждение затянуло процесс.'],['Принять решение самостоятельно',.63,290,180,'Быстрое решение помогло делу.','Не все сотрудники согласились.']]
 ];
 let activeEvent=null;
-function openRandomEvent(){activeEvent=randomEvents[Math.floor(Math.random()*randomEvents.length)];$('eventTitle').textContent=activeEvent.icon+' '+activeEvent.title;$('eventText').textContent=activeEvent.text;$('eventChoices').innerHTML=activeEvent.choices.map((x,i)=>`<button class="event-choice" onclick="resolveRandomEvent(${i})">${x.label}</button>`).join('');$('eventShade').style.display='flex';}
-function closeEventResult(){$('eventShade').style.display='none';$('eventChoices').style.display='block';$('eventResult').style.display='none';$('eventPrompt').textContent='Выбери действие, чтобы продолжить заказ:';completeOrder();}
-function resolveRandomEvent(index){if(!activeEvent)return;const choice=activeEvent.choices[index];if(!choice)return;const success=Math.random()<choice.chance;let moneyChange=0,repChange=0; if(success){moneyChange=choice.bonus;s.money+=moneyChange;s.earned+=moneyChange;repChange=3;s.rep+=repChange;}else{moneyChange=-Math.min(s.money,choice.penalty);s.money+=moneyChange;s.spent+=Math.abs(moneyChange);repChange=-2;s.rep=Math.max(0,s.rep-2);}s.xp+=xpGain(8);check();render();$('eventPrompt').textContent=success?'🎉 Удачный исход!':'⚠️ Неудача!';$('eventChoices').style.display='none';$('eventResult').style.display='block';$('eventResult').innerHTML='<b>'+(success?choice.good:choice.bad)+'</b><br><br><b>Что изменилось:</b><br>💰 Деньги: '+(moneyChange>=0?'+':'')+fmt(moneyChange)+'<br>⭐ Репутация: '+(repChange>=0?'+':'')+repChange+'<br>✨ Опыт: +8';$('eventResult').innerHTML+='<button class="wide" onclick="closeEventResult()">Продолжить заказ</button>';notify(success?'Событие завершилось удачно!':'Событие закончилось неудачей.');activeEvent=null;}
-
+function buildEventCatalog(){const list=[];for(let a=0;a<eventSituations.length;a++)for(let b=0;b<eventComplications.length;b++)for(let p=0;p<eventPeople.length;p++){const id=a*500+b*25+p;const base=eventSituations[a],person=eventPeople[p],twist=eventComplications[b],pair=eventActionPairs[(a*7+b*3+p)%eventActionPairs.length];const scale=1+Math.min(2,s.level*.035)+Math.min(1,s.business*.12);list.push({id,icon:base[0],title:base[1]+' · ситуация '+(id+1),text:person.charAt(0).toUpperCase()+person.slice(1)+' обратился к тебе: '+base[2].toLowerCase()+' '+twist+'. Как поступишь?',choices:pair.map((x,i)=>({label:x[0],chance:x[1],bonus:Math.round(x[2]*scale),penalty:Math.round(x[3]*scale),good:x[4],bad:x[5]}))});}return list;}
+const eventCatalog=buildEventCatalog();
+function openRandomEvent(){
+ let unseen=eventCatalog.filter(e=>!s.eventSeen.includes(e.id));
+ if(!unseen.length){s.eventSeen=[];unseen=eventCatalog;}
+ activeEvent=unseen[Math.floor(Math.random()*unseen.length)];
+ s.eventSeen.push(activeEvent.id);if(s.eventSeen.length>10000)s.eventSeen=s.eventSeen.slice(-10000);save();
+ $('eventTitle').textContent=activeEvent.icon+' '+activeEvent.title;
+ $('eventText').textContent=activeEvent.text;
+ $('eventPrompt').textContent='СЕНАТОР ждёт твоего решения. Выбери один из двух вариантов:';
+ $('eventChoices').style.display='block';$('eventResult').style.display='none';
+ $('eventChoices').innerHTML=activeEvent.choices.map((x,i)=>'<button class="event-choice" onclick="resolveRandomEvent('+i+')"><b>Вариант '+(i+1)+'</b><br>'+x.label+'</button>').join('');
+ $('eventShade').style.display='flex';
+}
+function closeEventResult(){$('eventShade').style.display='none';$('eventChoices').style.display='block';$('eventResult').style.display='none';$('eventPrompt').textContent='СЕНАТОР ждёт твоего решения:';completeOrder();}
+function resolveRandomEvent(index){
+ if(!activeEvent)return;const choice=activeEvent.choices[index];if(!choice)return;
+ const success=Math.random()<choice.chance;let moneyChange=0,repChange=0;
+ if(success){moneyChange=choice.bonus;s.money+=moneyChange;s.earned+=moneyChange;repChange=3;s.rep+=repChange;}
+ else{moneyChange=-Math.min(s.money,choice.penalty);s.money+=moneyChange;s.spent+=Math.abs(moneyChange);repChange=-2;s.rep=Math.max(0,s.rep-2);}
+ const experience=xpGain(8);s.xp+=experience;check();render();
+ $('eventPrompt').textContent=success?'🎉 Решение сработало!':'⚠️ Последствия решения';
+ $('eventChoices').style.display='none';$('eventResult').style.display='block';
+ $('eventResult').innerHTML='<b>'+(success?choice.good:choice.bad)+'</b><br><br><b>Что изменилось:</b><br>💰 Деньги: '+(moneyChange>=0?'+':'')+fmt(moneyChange)+'<br>⭐ Репутация: '+(repChange>=0?'+':'')+repChange+'<br>✨ Опыт: +'+experience+'<button class="wide" onclick="closeEventResult()">Продолжить смену</button>';
+ notify(success?'СЕНАТОР: твоё решение принесло пользу.':'СЕНАТОР: решение имело последствия. Учти это в следующей смене.');
+ activeEvent=null;save();
+}
 function collect(){let n=Math.floor(s.bank);if(n>0){s.money+=n;s.earned+=n;s.bank=0;render();notify('🏦 Пассивный доход собран: +'+fmt(n)+' · на счету '+fmt(s.money));}else notify('🏦 Пока нечего собирать. Пассивный доход: '+fmt(incomeRate())+'/мин.');}
 function price(u){return Math.floor(u.base*Math.pow(1.85,s.up[u.id]))}
 function buy(id){
