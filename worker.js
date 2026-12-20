@@ -98,6 +98,31 @@ export default {
         env.DB.prepare("UPDATE payments SET credited = 1 WHERE order_id = ? AND status = 'paid' AND credited = 0").bind(p.order_id)
       ]);
     }
+    if (update.message && update.message.text && !update.message.successful_payment) {
+      const msg = update.message, chatId = msg.chat.id, userId = String(msg.from.id);
+      const command = msg.text.trim().split(/\\s+/)[0].split("@")[0].toLowerCase();
+      const gameUrl = "https://fixartzz.github.io/resto-game/";
+      const keyboard = { inline_keyboard: [[{ text: "🎮 ОТКРЫТЬ ИГРУ", web_app: { url: gameUrl } }]] };
+      const send = (text, reply_markup = keyboard) => telegram(env, "sendMessage", { chat_id: chatId, text, reply_markup, parse_mode: "HTML" });
+      if (["/start", "/game", "/profile", "/balance", "/donate", "/help"].includes(command)) {
+        if (command === "/start" || command === "/game") {
+          await send(command === "/start"
+            ? "🍳 <b>Добро пожаловать в СМЕНА: LEGACY!</b>\\n\\nПострой свою ресторанную империю: принимай заказы, улучшай кухню, зарабатывай и стань легендой!\\n\\nТвоя смена начинается прямо сейчас."
+            : "🎮 <b>СМЕНА: LEGACY</b>\\nНажми кнопку ниже, чтобы открыть ресторан.");
+        } else if (command === "/profile") {
+          const wallet = await env.DB.prepare("SELECT credits, is_vip FROM wallets WHERE telegram_id = ?").bind(userId).first();
+          const orders = await env.DB.prepare("SELECT COUNT(*) AS total FROM payments WHERE telegram_id = ? AND status = 'paid'").bind(userId).first();
+          await send("👤 <b>ПРОФИЛЬ ВЛАДЕЛЬЦА</b>\\n\\n⭐ Telegram ID: <code>" + userId + "</code>\\n💰 Игровой баланс: <b>" + Number(wallet?.credits || 0).toLocaleString("ru-RU") + " ₽</b>\\n👑 VIP: <b>" + (wallet?.is_vip ? "Активен" : "Не активен") + "</b>\\n🧾 Покупок: <b>" + Number(orders?.total || 0) + "</b>");
+        } else if (command === "/balance") {
+          const wallet = await env.DB.prepare("SELECT credits, is_vip FROM wallets WHERE telegram_id = ?").bind(userId).first();
+          await send("💰 <b>ТВОЙ БАЛАНС</b>\\n\\nИгровые деньги: <b>" + Number(wallet?.credits || 0).toLocaleString("ru-RU") + " ₽</b>\\nVIP: <b>" + (wallet?.is_vip ? "Активен 👑" : "Не активен") + "</b>");
+        } else if (command === "/donate") {
+          await send("⭐ <b>ПОДДЕРЖАТЬ СМЕНА: LEGACY</b>\\n\\nПоддержи развитие игры и получи игровые бонусы. Все покупки добровольные. Открой игру и перейди во вкладку «Донат».");
+        } else if (command === "/help") {
+          await send("❓ <b>ПОМОЩЬ ПО ИГРЕ</b>\\n\\n/game — открыть игру\\n/profile — профиль владельца\\n/balance — игровой баланс\\n/donate — поддержать игру\\n/start — главное меню\\n/help — список команд");
+        }
+      }
+    }
     return json({ ok: true });
    }
    return json({ error: "Not found" }, 404, headers);
