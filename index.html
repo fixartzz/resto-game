@@ -470,6 +470,7 @@ function applySavedData(d){
 }
 let cloudProgressReady=false;
 let cloudProgressBusy=false;
+let cloudProgressDirty=false;
 function save(){
  s.last=Date.now();
  try{localStorage.setItem('smena_legacy_v2',JSON.stringify(s))}catch(e){console.warn('Не удалось сохранить локальный прогресс:',e)}
@@ -477,14 +478,18 @@ function save(){
 }
 function saveCloudProgress(){
  const cloud=window.Telegram?.WebApp?.CloudStorage;
- if(!cloud||cloudProgressBusy)return;
+ if(!cloud)return;
+ cloudProgressDirty=true;
+ if(cloudProgressBusy)return;
  cloudProgressBusy=true;
+ cloudProgressDirty=false;
  const payload={...s,eventSeen:Array.isArray(s.eventSeen)?s.eventSeen.slice(-100):[]};
  const value=JSON.stringify(payload);
  if(value.length>4000){delete payload.eventSeen}
  cloud.setItem('smena_legacy_v2',JSON.stringify(payload),err=>{
   cloudProgressBusy=false;
-  if(err)console.warn('Не удалось сохранить прогресс в Telegram CloudStorage:',err);
+  if(err){console.warn('Не удалось сохранить прогресс в Telegram CloudStorage:',err);cloudProgressDirty=true;return}
+  if(cloudProgressDirty)saveCloudProgress();
  });
 }
 function finishLoadedProgress(){
