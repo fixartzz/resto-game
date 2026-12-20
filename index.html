@@ -507,19 +507,21 @@ function syncCloudProgress(){
  if(!cloud||typeof cloud.getItem!=='function'){console.warn('Telegram CloudStorage недоступен; используется локальное сохранение.');cloudProgressReady=true;return}
  let localSavedAt=0;
  try{const local=JSON.parse(startupLocalSnapshot||'null');localSavedAt=Number(local?.last)||0}catch(e){}
- try{cloud.getItem('smena_legacy_v2',(err,value)=>{
-  if(err){console.warn('Не удалось прочитать Telegram CloudStorage:',err);return}
-  if(value){
-   try{
-    const remote=JSON.parse(value),remoteSavedAt=Number(remote?.last)||0;
-    if(remoteSavedAt>localSavedAt&&applySavedData(remote)){
-     if(!s.pendingMilestone){for(let m=5;m<=s.level;m+=5){if(!s.milestoneClaims.includes(m)){s.pendingMilestone=m;break}}}
-     finishLoadedProgress();render();
-    }else{cloudProgressReady=true;saveCloudProgress()}
-   }catch(e){console.warn('Облачное сохранение повреждено:',e);cloudProgressReady=true;saveCloudProgress()}
-  }else{cloudProgressReady=true;saveCloudProgress()}
-  cloudProgressReady=true;
- });
+ try{
+  cloud.getItem('smena_legacy_v2',(err,value)=>{
+   if(err){console.warn('Не удалось прочитать Telegram CloudStorage:',err);cloudProgressReady=true;return}
+   if(value){
+    try{
+     const remote=JSON.parse(value),remoteSavedAt=Number(remote?.last)||0;
+     if(remoteSavedAt>localSavedAt&&applySavedData(remote)){
+      if(!s.pendingMilestone){for(let m=5;m<=s.level;m+=5){if(!s.milestoneClaims.includes(m)){s.pendingMilestone=m;break}}}
+      finishLoadedProgress();render();
+     }else{cloudProgressReady=true;saveCloudProgress()}
+    }catch(e){console.warn('Облачное сохранение повреждено:',e);cloudProgressReady=true;saveCloudProgress()}
+   }else{cloudProgressReady=true;saveCloudProgress()}
+   cloudProgressReady=true;
+  });
+ }catch(e){cloudProgressReady=true;console.warn('Telegram CloudStorage getItem недоступен:',e)}
 }
 function fmt(n){return Math.floor(n).toLocaleString('ru-RU')+' ₽'}
 function incomeRate(){return Math.floor((s.up.staff*3+s.up.kitchen*1+s.business*8)*(s.vip?1.5:1)*(1+(s.perks?.income||0)*0.1))}
