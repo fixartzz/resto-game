@@ -337,6 +337,16 @@ footer{color:#a7a3d2}
 </section>
 <section id="profile" class="screen">
 <div class="panel"><h3>👤 Профиль владельца</h3><div id="profiledata"></div></div>
+<div class="panel" id="referralPanel">
+<h3>🎁 Пригласи друга</h3>
+<p class="muted" style="font-size:13px;line-height:1.55">Пригласи нового игрока в СМЕНА: LEGACY. Когда он впервые откроет игру по твоей ссылке, вы оба получите по 2 500 игровых рублей.</p>
+<div class="stats" style="margin:12px 0">
+<div class="stat">ДРУЗЕЙ<b id="refCount">0</b></div>
+<div class="stat">ТВОЙ БОНУС<b id="refEarned">0 ₽</b></div>
+</div>
+<button class="wide" onclick="shareReferral()">📨 Пригласить друга</button>
+<p id="refStatus" class="muted" style="font-size:12px;margin-top:10px">Ссылка готовится…</p>
+</div>
 <div class="panel"><b>🏆 Достижения</b><div id="achievements" class="story"></div></div>
 <div class="panel"><b>💾 Сохранение</b><p class="muted">Прогресс автоматически хранится на этом устройстве.</p><button class="secondary wide" onclick="save();notify('Прогресс сохранён!')">Сохранить сейчас</button><button class="secondary wide" onclick="if(confirm('Сбросить весь прогресс?'))resetGame()">Начать заново</button></div>
 </section>
@@ -499,6 +509,46 @@ $('achievements').innerHTML=s.ach.length?s.ach.map(x=>'🏆 '+({first:'Перв�
 save();showMilestoneReward()
 }
 const PAYMENT_API='https://resto-game-payments.r2hrybyd8t.workers.dev';
+const REFERRAL_REWARD=2500;
+function referralLink(){
+ const tg=window.Telegram?.WebApp;
+ const id=tg?.initDataUnsafe?.user?.id;
+ return id?'https://t.me/Restoebot?startapp=ref_'+id:'';
+}
+function shareReferral(){
+ const tg=window.Telegram?.WebApp;
+ const link=referralLink();
+ if(!link){notify('Открой игру через Telegram, чтобы получить ссылку.');return}
+ const text='Заходи в СМЕНА: LEGACY! Развивай свой ресторан вместе со мной и получи бонус за приглашение.';
+ const share='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(text);
+ if(tg?.openTelegramLink)tg.openTelegramLink(share);
+ else window.open(share,'_blank');
+}
+async function loadReferrals(){
+ const tg=window.Telegram?.WebApp;
+ const status=$('refStatus');
+ if(!status)return;
+ const link=referralLink();
+ if(!tg?.initData||!link){status.textContent='Ссылка доступна при открытии игры внутри Telegram.';return}
+ status.textContent='Проверяем приглашения…';
+ try{
+  const start=tg.initDataUnsafe?.start_param||'';
+  const r=await fetch(PAYMENT_API+'/api/referral',{
+   method:'POST',
+   headers:{'content-type':'application/json','Authorization':'tma '+tg.initData},
+   body:JSON.stringify({action:'register',start_param:start})
+  });
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||'Не удалось загрузить приглашения');
+  $('refCount').textContent=Number(d.invited||0);
+  $('refEarned').textContent=Number(d.earned||0).toLocaleString('ru-RU')+' ₽';
+  status.textContent='Твоя ссылка: '+link+' · Бонус за друга: '+REFERRAL_REWARD.toLocaleString('ru-RU')+' ₽ каждому.';
+  if(Number(d.rewarded||0)>0)notify('🎁 Бонус за приглашение: +'+Number(d.rewarded).toLocaleString('ru-RU')+' ₽');
+ }catch(e){
+  status.textContent='Приглашения пока недоступны: '+e.message;
+ }
+}
+
 let selectedDish='Пельмени ручной лепки';
 function selectDish(el){document.querySelectorAll('.dish-card').forEach(x=>x.classList.toggle('selected',x===el));selectedDish=el.dataset.dish;$('dishSelected').textContent='Выбрано: '+selectedDish}
 async function submitDish(){const tg=window.Telegram?.WebApp;if(!tg?.initData){$('battleList').textContent='Открой игру внутри Telegram, чтобы участвовать.';return}const btn=$('submitDish');btn.disabled=true;btn.textContent='👨‍🍳 Жюри оценивает блюдо…';try{const precision=55+Math.floor(Math.random()*46);const r=await fetch(PAYMENT_API+'/api/battle',{method:'POST',headers:{'content-type':'application/json','Authorization':'tma '+tg.initData},body:JSON.stringify({dish:selectedDish,precision,level:s.level,rep:s.rep,orders:s.orders})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось отправить блюдо');$('battleBest').textContent=d.my_score+' / 100';$('battleRank').textContent='#'+d.rank;$('battlePlayers').textContent=d.total;notify('Жюри поставило '+d.my_score+' баллов за блюдо!');renderBattle(d)}catch(e){$('battleList').textContent=e.message}finally{btn.disabled=false;btn.textContent='🔥 Отдать блюдо на оценку'}}
@@ -607,7 +657,7 @@ load();check();render();syncWallet();
 setInterval(()=>{s.bank+=incomeRate()/60;if(s.autoClicker&&s.autoClickerEnabled&&s.autoClickerTick!==Math.floor(Date.now()/3000)){s.autoClickerTick=Math.floor(Date.now()/3000);completeOrder(true)}else render()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){let now=Date.now();s.bank+=Math.max(0,(now-s.last)/60000)*incomeRate();s.last=now;render()}else save()});
 window.addEventListener('beforeunload',save);
-if(window.Telegram?.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand()}
+if(window.Telegram?.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();loadReferrals()}
 </script>
 </body>
 </html>
