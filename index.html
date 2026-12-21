@@ -287,7 +287,7 @@ footer{color:#a7a3d2}
 
 /* Видео ASMR над кнопкой тапалки */
 .tap-video-stage{width:100%;max-width:520px;aspect-ratio:16/9;margin:14px auto 8px;overflow:hidden;border-radius:16px;border:2px solid #9a75dc;background:#15152f;box-shadow:0 8px 22px #08051f88;position:relative}
-.tap-video-stage video{display:block;width:100%;height:100%;object-fit:cover}
+.tap-video-stage iframe{display:block;width:100%;height:100%;border:0}
 .tap-video-caption{position:absolute;left:9px;bottom:8px;padding:5px 8px;border-radius:8px;background:#11112bcc;color:#fff;font-size:10px;font-weight:800;letter-spacing:.4px;pointer-events:none}
 /* Круглая кнопка тапа без скачков экрана */
 .tap-button{
@@ -373,7 +373,7 @@ html,body{overscroll-behavior:none}
 <h2 id="restaurant">Маленькая закусочная</h2>
 <p class="muted">Каждый заказ приближает тебя к ресторанной империи.</p>
 
-<div class="tap-video-stage" id="tapVideoStage"><video id="tapVideo" muted playsinline autoplay loop preload="auto"></video><span class="tap-video-caption">🎥 ASMR · СЛУЧАЙНОЕ ВИДЕО</span></div><div class="tap-video-credit" style="text-align:center;font-size:9px;color:#b9b8e3;margin:-2px 0 7px">Дополнительный ролик: <a href="https://commons.wikimedia.org/wiki/File:Very_soothing_and_relaxing_%EF%BD%9C_Oddly_Satisfying_kineticsand_421.webm" target="_blank" rel="noopener" style="color:#ffe078">Serenity In sand</a> · CC BY 3.0</div>
+<div class="tap-video-stage" id="tapVideoStage"><iframe id="tapYouTube" src="https://www.youtube-nocookie.com/embed/videoseries?list=UU1zjgoomO6brXH_6FM0qCCw&autoplay=0&controls=1&playsinline=1&rel=0" title="Последние видео канала TWITCHFM" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><span class="tap-video-caption">▶ TWITCHFM · ВИДЕО СО ЗВУКОМ</span></div><div class="tap-video-credit" style="text-align:center;font-size:9px;color:#b9b8e3;margin:-2px 0 7px">Дополнительный ролик: <a href="https://commons.wikimedia.org/wiki/File:Very_soothing_and_relaxing_%EF%BD%9C_Oddly_Satisfying_kineticsand_421.webm" target="_blank" rel="noopener" style="color:#ffe078">Serenity In sand</a> · CC BY 3.0</div>
 <button type="button" id="tapButton" class="tap-button" aria-label="Принять заказ"><span class="tap-emoji">🍽️</span><strong>ТАП!</strong><small>ПРИНЯТЬ ЗАКАЗ</small></button>
 <button class="secondary wide" onclick="collect()">💰 Забрать накопленный доход</button>
 </div>
@@ -981,7 +981,7 @@ async function loadTapVideo(){
   if(playAttempt&&playAttempt.catch)playAttempt.catch(()=>{});
  }catch(error){console.warn('Видео тапалки недоступно:',error)}
 }
-loadTapVideo();
+// Видео TWITCHFM встроено официальным YouTube-плеером; запуск со звуком выполняет пользователь.
 // Надёжный обработчик тапа для Telegram WebView на iOS
 const tapButton=$('tapButton');
 if(tapButton){
