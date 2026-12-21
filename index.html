@@ -83,7 +83,7 @@ button:disabled{filter:grayscale(.8);opacity:.45}
 .hero button:not(.secondary){background:linear-gradient(180deg,#edc46f,#bd873b);font-size:14px;letter-spacing:1px}
 .progress{height:9px;background:#080e0d;border:1px solid #46524c;border-radius:3px}
 .progress div{background:linear-gradient(90deg,#9b622d,#f2cb72);box-shadow:0 0 8px #e6b35488}
-.tabs{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:7px 7px calc(7px + env(safe-area-inset-bottom));background:#0b1110f2;border-top:1px solid #52615b;box-shadow:0 -8px 25px #0008}
+.tabs{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:7px 7px calc(7px + env(safe-area-inset-bottom));background:#0b1110f2;border-top:1px solid #52615b;box-shadow:0 -8px 25px #0008}
 .tabs button{min-width:0;padding:10px 1px 8px;font-size:9px;line-height:1.2;border-radius:6px;text-transform:none;letter-spacing:0;background:#1b2724;border-color:#35433e;color:#b9c5bd}
 .tabs button.active{background:linear-gradient(180deg,#e9bd67,#a97735);color:#17130d;border-color:#f0cb7b}
 .location-grid{gap:8px}
@@ -336,6 +336,17 @@ html,body{overscroll-behavior:none}
 .fx-pop{animation:rewardPop .55s cubic-bezier(.2,.8,.2,1)}
 .fx-confetti{position:fixed;z-index:10018;top:12%;width:9px;height:13px;border-radius:2px;pointer-events:none;animation:confettiFall 1.5s ease-out forwards}
 @media(prefers-reduced-motion:reduce){.tap-button.fx-tap,.fx-float,.fx-coin,.fx-flash,.fx-pop,.fx-confetti{animation:none!important}}
+
+/* Встроенная лента TikTok */
+#videos .video-feed{display:grid;gap:12px}
+#videos .video-card{overflow:hidden;border:1px solid #62569b;border-radius:15px;background:#171735}
+#videos .video-frame{width:100%;height:min(68vh,620px);min-height:360px;border:0;display:block;background:#080817}
+#videos .video-tools{display:flex;gap:8px;align-items:center;padding:10px}
+#videos .video-tools input{min-width:0;flex:1;padding:12px;border:1px solid #62569b;border-radius:10px;background:#11112b;color:#fff}
+#videos .video-tools button{white-space:nowrap}
+#videos .video-empty{padding:18px;text-align:center;color:#c1c0df;line-height:1.55}
+@media(max-width:390px){.tabs button{font-size:7px;padding-left:0;padding-right:0}}
+
 </style>
 </head>
 <body>
@@ -361,6 +372,7 @@ html,body{overscroll-behavior:none}
 <button data-tab="donate">💎 Донат</button>
 <button data-tab="leaderboard">🏆 Топ</button>
 <button data-tab="battle">⚔️ Баттл</button>
+<button data-tab="videos">🎬 Видео</button>
 </nav>
 <section id="home" class="screen active">
 <div class="panel hero">
@@ -430,6 +442,19 @@ html,body{overscroll-behavior:none}
 </div><p class="muted" id="dishSelected">Выбрано: Пельмени ручной лепки</p><button class="wide" id="submitDish" onclick="submitDish()">🔥 Отдать блюдо на оценку</button><p class="muted" style="font-size:11px">Оценка учитывает уровень, репутацию и случайный вердикт жюри. В рейтинг попадает лучший результат за день.</p></div>
 <div class="panel"><h3>🏆 Рейтинг поваров сегодня</h3><button class="secondary wide" onclick="loadBattle()">🔄 Обновить рейтинг</button><div id="battleList" style="margin-top:10px"><p class="muted">Загрузи рейтинг, чтобы увидеть соперников.</p></div></div>
 </section>
+
+<section id="videos" class="screen">
+ <div class="panel">
+  <h3>🎬 Видео из TikTok</h3>
+  <p class="muted" style="font-size:12px;line-height:1.5">Добавляй ссылки на отдельные ролики TikTok. Они будут открываться прямо здесь через официальный плеер. Список хранится на этом устройстве.</p>
+  <div class="video-tools">
+   <input id="tiktokUrl" type="url" inputmode="url" placeholder="Вставь ссылку на TikTok">
+   <button type="button" onclick="addTikTokVideo()">Добавить</button>
+  </div>
+  <div id="tiktokFeed" class="video-feed"><div class="video-empty">Пока нет видео. Добавь ссылку на ролик TikTok выше.</div></div>
+ </div>
+</section>
+
 <section id="donate" class="screen">
 <div class="panel"><h3>💎 Поддержать ресторан</h3><p class="muted">Покупки проходят через Telegram Stars. Это необязательно: игру можно пройти бесплатно.</p>
 <div class="item"><div><b>🥉 Стартовый капитал</b><p>27 000 игровых рублей</p><small>25 ⭐</small></div><button onclick="buyStars('starter')">Купить</button></div>
@@ -932,12 +957,44 @@ async function redeemOrder(orderId){
  }catch(e){$('paymentstatus').textContent=e.message;$('checkpayment').style.display='block'}
 }
 
+
+const TIKTOK_STORAGE_KEY='smena_tiktok_videos_v1';
+function getTikTokId(value){
+ try{
+  const u=new URL(String(value||'').trim());
+  if(!/(^|\\.)tiktok\\.com$/i.test(u.hostname))return '';
+  const m=u.pathname.match(/\\/video\\/(\\d+)/);
+  return m?m[1]:'';
+ }catch(e){return ''}
+}
+function renderTikTokFeed(){
+ const box=$('tiktokFeed');if(!box)return;
+ let ids=[];try{ids=JSON.parse(localStorage.getItem(TIKTOK_STORAGE_KEY)||'[]')}catch(e){}
+ if(!Array.isArray(ids))ids=[];
+ box.innerHTML=ids.length?ids.map((id,i)=>'<div class="video-card"><iframe class="video-frame" src="https://www.tiktok.com/player/v1/'+encodeURIComponent(id)+'?autoplay=0" title="TikTok видео '+(i+1)+'" allow="encrypted-media; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe><div class="video-tools"><span class="muted" style="flex:1;font-size:11px">Видео '+(i+1)+'</span><button class="secondary" type="button" onclick="removeTikTokVideo('+i+')">Удалить</button></div></div>').join(''):'<div class="video-empty">Пока нет видео. Добавь ссылку на ролик TikTok выше.</div>';
+}
+function addTikTokVideo(){
+ const input=$('tiktokUrl'),id=getTikTokId(input.value);
+ if(!id){notify('Нужна прямая ссылка на отдельное видео TikTok с /video/ в адресе.');return}
+ let ids=[];try{ids=JSON.parse(localStorage.getItem(TIKTOK_STORAGE_KEY)||'[]')}catch(e){}
+ if(!Array.isArray(ids))ids=[];
+ if(ids.includes(id)){notify('Это видео уже добавлено.');return}
+ ids.unshift(id);localStorage.setItem(TIKTOK_STORAGE_KEY,JSON.stringify(ids.slice(0,30)));
+ input.value='';renderTikTokFeed();notify('Видео добавлено в ленту!');
+}
+function removeTikTokVideo(index){
+ let ids=[];try{ids=JSON.parse(localStorage.getItem(TIKTOK_STORAGE_KEY)||'[]')}catch(e){}
+ if(!Array.isArray(ids))ids=[];
+ ids.splice(index,1);localStorage.setItem(TIKTOK_STORAGE_KEY,JSON.stringify(ids));renderTikTokFeed();
+}
+
 function resetGame(){const paid=s.serverCredits||0,wasVip=s.vip;localStorage.removeItem('smena_legacy_v2');s=defaults();s.serverCredits=paid;s.vip=wasVip;render()}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
 document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));
 document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab))
 if(b.dataset.tab==='leaderboard')loadLeaderboard();
 if(b.dataset.tab==='battle')loadBattle();
+if(b.dataset.tab==='videos')renderTikTokFeed();
 });
 // Надёжный обработчик тапа для Telegram WebView на iOS
 const tapButton=$('tapButton');
