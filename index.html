@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#101311">
 <title>СЕНАТ ОБЩЕПИТА</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
 *{box-sizing:border-box}
 :root{--bg:#101311;--panel:#1b211d;--panel2:#242d26;--line:#39443a;--gold:#e8bd68;--muted:#a0aa9f}
@@ -284,6 +285,10 @@ footer{color:#a7a3d2}
 }
 
 
+/* Видео ASMR над кнопкой тапалки */
+.tap-video-stage{width:100%;max-width:520px;aspect-ratio:16/9;margin:14px auto 8px;overflow:hidden;border-radius:16px;border:2px solid #9a75dc;background:#15152f;box-shadow:0 8px 22px #08051f88;position:relative}
+.tap-video-stage video{display:block;width:100%;height:100%;object-fit:cover}
+.tap-video-caption{position:absolute;left:9px;bottom:8px;padding:5px 8px;border-radius:8px;background:#11112bcc;color:#fff;font-size:10px;font-weight:800;letter-spacing:.4px;pointer-events:none}
 /* Круглая кнопка тапа без скачков экрана */
 .tap-button{
  width:min( min(66vw, 250px), 250px);
@@ -368,6 +373,7 @@ html,body{overscroll-behavior:none}
 <h2 id="restaurant">Маленькая закусочная</h2>
 <p class="muted">Каждый заказ приближает тебя к ресторанной империи.</p>
 
+<div class="tap-video-stage" id="tapVideoStage"><video id="tapVideo" muted playsinline autoplay loop preload="auto"></video><span class="tap-video-caption">🎥 ASMR · СЛУЧАЙНОЕ ВИДЕО</span></div>
 <button type="button" id="tapButton" class="tap-button" aria-label="Принять заказ"><span class="tap-emoji">🍽️</span><strong>ТАП!</strong><small>ПРИНЯТЬ ЗАКАЗ</small></button>
 <button class="secondary wide" onclick="collect()">💰 Забрать накопленный доход</button>
 </div>
@@ -939,6 +945,29 @@ document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id
 if(b.dataset.tab==='leaderboard')loadLeaderboard();
 if(b.dataset.tab==='battle')loadBattle();
 });
+// Загружаем один случайный зацикленный ролик из архива в репозитории.
+async function loadTapVideo(){
+ const video=$('tapVideo');
+ if(!video||!window.JSZip)return;
+ try{
+  const response=await fetch('./resto_tap_videos.zip',{cache:'force-cache'});
+  if(!response.ok)throw new Error('Не удалось загрузить видеоархив: '+response.status);
+  const zip=await JSZip.loadAsync(await response.arrayBuffer());
+  const clips=Object.keys(zip.files).filter(name=>/^videos\/tap-video-[1-3]\\.mp4$/i.test(name)&&!zip.files[name].dir);
+  if(!clips.length)throw new Error('В архиве не найдены ролики');
+  const chosen=clips[Math.floor(Math.random()*clips.length)];
+  const blob=await zip.files[chosen].async('blob');
+  const oldUrl=video.dataset.objectUrl;
+  if(oldUrl)URL.revokeObjectURL(oldUrl);
+  const objectUrl=URL.createObjectURL(new Blob([blob],{type:'video/mp4'}));
+  video.dataset.objectUrl=objectUrl;
+  video.src=objectUrl;
+  video.load();
+  const playAttempt=video.play();
+  if(playAttempt&&playAttempt.catch)playAttempt.catch(()=>{});
+ }catch(error){console.warn('Видео тапалки недоступно:',error)}
+}
+loadTapVideo();
 // Надёжный обработчик тапа для Telegram WebView на iOS
 const tapButton=$('tapButton');
 if(tapButton){
